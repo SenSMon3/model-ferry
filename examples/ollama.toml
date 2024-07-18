@@ -1,0 +1,10 @@
+# Replace the tag with one already installed on your machine.
+[[routes]]
+name = "ollama"
+alias = "local-chat"
+base_url = "http://127.0.0.1:11434/v1"
+model = "qwen2:7b"
+first_token_s = 120
+idle_s = 60
+response_s = 240
+max_inflight = 2
