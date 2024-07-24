@@ -1,11 +1,35 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+import httpx
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 
 from .config import Settings, load_settings
+from .gateway import Gateway
+from .protocol import ChatRequest, error
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    app = FastAPI(title="Model Ferry")
+def create_app(
+    settings: Settings | None = None, *, transport: httpx.AsyncBaseTransport | None = None
+) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        async with httpx.AsyncClient(
+            transport=transport, trust_env=False, timeout=None, follow_redirects=False
+        ) as client:
+            app.state.gateway = Gateway(app.state.settings, client)
+            yield
+
+    app = FastAPI(title="Model Ferry", lifespan=lifespan)
     app.state.settings = settings or load_settings()
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, exc: RequestValidationError):
+        return error(400, "invalid_request", "Check model, messages and stream.")
+
+    @app.post("/v1/chat/completions")
+    async def complete(body: ChatRequest):
+        return await app.state.gateway.complete(body)
 
     @app.get("/health")
     async def health():

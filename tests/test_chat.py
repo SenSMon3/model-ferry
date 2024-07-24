@@ -1,0 +1,63 @@
+import json
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from model_ferry.app import create_app
+from model_ferry.config import Route, Settings
+
+PATH = "/v1/chat/completions"
+BODY = {"model": "local-chat", "messages": [{"role": "user", "content": "private question"}]}
+PRIMARY = Route(name="primary", model="hidden", base_url="http://a/v1")
+COMPLETION = {
+    "object": "chat.completion",
+    "id": "chatcmpl-test",
+    "model": PRIMARY.model,
+    "created": 1,
+    "choices": [
+        {"message": {"role": "assistant", "content": "hello"}, "index": 0, "finish_reason": "stop"}
+    ],
+}
+
+
+def gateway(handler, *routes):
+    settings = Settings(routes=routes or (PRIMARY,))
+    return TestClient(create_app(settings, transport=httpx.MockTransport(handler)))
+
+
+def test_maps_model_preserves_extensions_and_does_not_forward_credentials(monkeypatch):
+    monkeypatch.setenv("FAKE_TOKEN", "test-token")
+    route = PRIMARY.model_copy(update={"api_key_env": "FAKE_TOKEN"})
+
+    def provider(request):
+        assert str(request.url) == "http://a/v1/chat/completions"
+        assert request.headers["authorization"] == "Bearer test-token"
+        assert "cookie" not in request.headers
+        assert json.loads(request.content) == {**BODY, "model": "hidden", "stream": False, "seed": 0}
+        return httpx.Response(200, json=COMPLETION, headers={"set-cookie": "sticky=1"})
+
+    with gateway(provider, route) as client:
+        for _ in range(2):
+            reply = client.post(PATH, json={**BODY, "seed": 0}, headers={"Authorization": "private"})
+            assert reply.json() == {**COMPLETION, "model": "local-chat"}
+            assert reply.headers["x-ferry-route"] == "primary"
+            assert "set-cookie" not in reply.headers
+
+
+@pytest.mark.parametrize(("change", "status"), [
+    ({"messages": []}, 400), ({"stream": "secret"}, 400), ({"model": "unknown"}, 404),
+])
+def test_bad_inputs_never_reach_provider_or_echo_body(change, status):
+    with gateway(lambda request: pytest.fail("unexpected call")) as client:
+        reply = client.post(PATH, json={**BODY, **change})
+        assert reply.status_code == status
+        assert "secret" not in reply.text and "private" not in reply.text
+        assert reply.json()["error"]["type"] == "invalid_request_error"
+
+
+def test_upstream_error_is_sanitized():
+    with gateway(lambda _: httpx.Response(503, text="private metadata")) as client:
+        reply = client.post(PATH, json=BODY)
+        assert reply.status_code == 502
+        assert "private" not in reply.text
