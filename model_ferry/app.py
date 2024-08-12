@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from .config import Settings, load_settings
 from .gateway import Gateway
 from .protocol import ChatRequest, error
+from .tracing import RequestID
 
 
 def create_app(
@@ -21,6 +22,7 @@ def create_app(
             yield
 
     app = FastAPI(title="Model Ferry", lifespan=lifespan)
+    app.add_middleware(RequestID)
     app.state.settings = settings or load_settings()
 
     @app.exception_handler(RequestValidationError)
@@ -28,8 +30,8 @@ def create_app(
         return error(400, "invalid_request", "Check model, messages and stream.")
 
     @app.post("/v1/chat/completions")
-    async def complete(body: ChatRequest):
-        return await app.state.gateway.complete(body)
+    async def complete(body: ChatRequest, request: Request):
+        return await app.state.gateway.complete(body, request.state.request_id)
 
     @app.get("/health")
     async def health():

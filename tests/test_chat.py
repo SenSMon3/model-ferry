@@ -61,3 +61,18 @@ def test_upstream_error_is_sanitized():
         reply = client.post(PATH, json=BODY)
         assert reply.status_code == 502
         assert "private" not in reply.text
+
+
+def test_server_generated_request_ids_reach_both_sides_even_on_error():
+    observed = []
+
+    def provider(request):
+        observed.append(request.headers["x-request-id"])
+        return httpx.Response(502)
+
+    with gateway(provider) as client:
+        reply = client.post(PATH, json=BODY, headers={"X-Request-ID": "untrusted"})
+        invalid = client.post(PATH, json={})
+        assert observed == [reply.headers["x-request-id"]]
+        assert len(observed[0]) == 32
+        assert invalid.headers["x-request-id"] != observed[0]
