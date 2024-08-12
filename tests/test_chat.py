@@ -76,3 +76,32 @@ def test_server_generated_request_ids_reach_both_sides_even_on_error():
         assert observed == [reply.headers["x-request-id"]]
         assert len(observed[0]) == 32
         assert invalid.headers["x-request-id"] != observed[0]
+
+
+@pytest.mark.parametrize("format_option", [
+    {"type": "json_object"},
+    {"type": "json_schema", "json_schema": {"name": "suggestion", "schema": {"type": "object"}}},
+])
+def test_structured_output_is_a_string_and_its_format_passes_through(format_option):
+    evidence = "charged twice"
+    content = json.dumps({
+        "category": "BILLING", "priority": "NORMAL",
+        "reason": "Duplicate payment.", "evidence": evidence,
+    })
+    messages = [
+        {"role": "system", "content": "Return JSON."},
+        {"role": "user", "content": json.dumps({"title": "Invoice", "body": evidence})},
+    ]
+
+    def provider(request):
+        data = json.loads(request.content)
+        assert data["response_format"] == format_option
+        assert data["messages"] == messages
+        message = {"role": "assistant", "content": content}
+        return httpx.Response(200, json={**COMPLETION, "choices": [{"message": message}]})
+
+    with gateway(provider) as client:
+        reply = client.post(PATH, json={
+            **BODY, "messages": messages, "response_format": format_option, "stream": False,
+        })
+        assert reply.json()["choices"][0]["message"]["content"] == content
