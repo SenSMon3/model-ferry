@@ -105,3 +105,33 @@ def test_structured_output_is_a_string_and_its_format_passes_through(format_opti
             **BODY, "messages": messages, "response_format": format_option, "stream": False,
         })
         assert reply.json()["choices"][0]["message"]["content"] == content
+
+
+@pytest.mark.parametrize("data", [
+    b"not JSON", b"null", b'{"choices":[{}]}', b'{"choices":"oops"}',
+    b'{"choices":[{"message":{"content":NaN}}]}', b'{"error":"private"}',
+])
+def test_reject_malformed_completions(data):
+    with gateway(lambda _: httpx.Response(200, content=data)) as client:
+        reply = client.post(PATH, json=BODY)
+        assert reply.status_code == 502
+        assert reply.json()["error"]["code"] == "invalid_response"
+
+
+def test_enforce_response_limit_even_without_trusting_content_length(monkeypatch):
+    monkeypatch.setattr("model_ferry.upstream.MAX_JSON_BYTES", 16)
+    with gateway(lambda _: httpx.Response(200, json=COMPLETION)) as client:
+        reply = client.post(PATH, json=BODY)
+        assert reply.json()["error"]["code"] == "response_too_large"
+
+
+def test_non_stream_deadline_includes_response_headers():
+    import asyncio
+
+    async def stalled(request):
+        await asyncio.sleep(5)
+        return httpx.Response(200, json=COMPLETION)
+
+    with gateway(stalled, PRIMARY.model_copy(update={"response_s": 0.03})) as client:
+        reply = client.post(PATH, json=BODY)
+        assert reply.status_code == 504
