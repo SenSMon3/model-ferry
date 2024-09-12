@@ -45,27 +45,33 @@ class Gateway:
         failure = Failure("capacity_exhausted", 503)
         attempt = 0
         for state in candidates:
-            if not state.enter():
+            permit = state.enter()
+            if permit is None:
                 continue
             route = state.route
             attempt += 1
+            healthy = None
             headers = {"X-Ferry-Route": route.name, "X-Ferry-Attempts": str(attempt)}
             try:
                 await self.attempt(route, body, request_id, out, headers)
             except Failure as exc:
+                healthy = False if exc.retry else None
                 if out.started:
                     return await out.interrupted(exc.code)
                 failure = exc
                 if not exc.retry:
                     break
             else:
+                healthy = True
                 return
             finally:
-                state.leave()
+                state.leave(permit, healthy)
+        if not attempt and all(state.circuit() != "closed" for state in candidates):
+            failure = Failure("circuit_open", 503)
         result = error(failure.status, failure.code, "No completion was available.")
         result.headers["X-Ferry-Attempts"] = str(attempt)
         if not attempt:
-            result.headers["Retry-After"] = "1"
+            result.headers["Retry-After"] = str(min(state.retry_after() for state in candidates))
         await out.respond(result)
 
     async def attempt(

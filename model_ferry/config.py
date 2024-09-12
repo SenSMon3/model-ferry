@@ -24,6 +24,8 @@ class Route(BaseModel):
     first_token_s: Seconds = 120
     idle_s: Seconds = 60
     response_s: Seconds = 240
+    failure_limit: int = Field(default=3, ge=1, le=1000)
+    cooldown_s: Seconds = 30
 
     @field_validator("base_url")
     @classmethod
