@@ -38,6 +38,10 @@ def create_app(
     async def health():
         return {"status": "ok"}
 
+    @app.get("/status")
+    async def status():
+        return {"routes": [state.snapshot() for state in app.state.gateway.states]}
+
     @app.get("/v1/models")
     async def models():
         aliases = dict.fromkeys(route.alias for route in app.state.settings.routes)

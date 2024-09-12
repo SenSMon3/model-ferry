@@ -8,16 +8,17 @@ from fastapi.responses import JSONResponse
 from .config import Route, Settings
 from .delivery import Output
 from .protocol import ChatRequest, error
+from .state import RouteState
 from .stream import DONE, packets, prelude
 from .upstream import Failure, check_status, completion
 
 
 class Gateway:
     def __init__(self, settings: Settings, client: httpx.AsyncClient):
-        self.routes = settings.routes
+        self.states = [RouteState(route) for route in settings.routes]
         self.client = client
         self.keys = {}
-        for route in self.routes:
+        for route in settings.routes:
             if route.api_key_env:
                 key = os.getenv(route.api_key_env)
                 if not key or not key.isascii() or any(c.isspace() for c in key):
@@ -38,11 +39,16 @@ class Gateway:
         )
 
     async def complete(self, body: ChatRequest, request_id: str, out: Output) -> None:
-        routes = [r for r in self.routes if r.alias == body.model]
-        if not routes:
+        candidates = [state for state in self.states if state.route.alias == body.model]
+        if not candidates:
             return await out.respond(error(404, "model_not_found", "Unknown model alias."))
-        failure = Failure("unavailable", 503)
-        for attempt, route in enumerate(routes, 1):
+        failure = Failure("capacity_exhausted", 503)
+        attempt = 0
+        for state in candidates:
+            if not state.enter():
+                continue
+            route = state.route
+            attempt += 1
             headers = {"X-Ferry-Route": route.name, "X-Ferry-Attempts": str(attempt)}
             try:
                 await self.attempt(route, body, request_id, out, headers)
@@ -54,8 +60,12 @@ class Gateway:
                     break
             else:
                 return
+            finally:
+                state.leave()
         result = error(failure.status, failure.code, "No completion was available.")
         result.headers["X-Ferry-Attempts"] = str(attempt)
+        if not attempt:
+            result.headers["Retry-After"] = "1"
         await out.respond(result)
 
     async def attempt(
