@@ -1,12 +1,17 @@
 """Own the ASGI response from upstream selection through the final byte."""
 
+import asyncio
 from collections.abc import Awaitable, Callable
 
 from fastapi.responses import Response
 from starlette.datastructures import MutableHeaders
-from starlette.types import Receive, Scope, Send
+from starlette.types import Message, Receive, Scope, Send
 
 from .stream import encode
+
+
+class Disconnected(Exception):
+    """ASGI 2.4 servers can signal a closed transport directly from send."""
 
 
 class Output:
@@ -15,8 +20,14 @@ class Output:
     def __init__(self, scope: Scope, receive: Receive, send: Send):
         self.scope = scope
         self.receive = receive
-        self.send = send
+        self._send = send
         self.started = False
+
+    async def send(self, message: Message) -> None:
+        try:
+            await self._send(message)
+        except OSError as exc:
+            raise Disconnected from exc
 
     async def respond(self, response: Response) -> None:
         self.started = True
@@ -51,4 +62,21 @@ class Delivery(Response):
         self.run = run
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        await self.run(Output(scope, receive, send))
+        # FastAPI has consumed the body. This is the only remaining reader.
+        async def disconnect() -> None:
+            while (await receive())["type"] != "http.disconnect":
+                pass
+
+        worker = asyncio.create_task(self.run(Output(scope, receive, send)))
+        watcher = asyncio.create_task(disconnect())
+        try:
+            done, _ = await asyncio.wait((worker, watcher), return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                task.result()
+        except Disconnected:
+            pass
+        finally:
+            for task in (worker, watcher):
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(worker, watcher, return_exceptions=True)
