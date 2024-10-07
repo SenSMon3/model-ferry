@@ -10,6 +10,7 @@ from .delivery import Output
 from .protocol import ChatRequest, error
 from .state import RouteState
 from .stream import DONE, packets, prelude
+from .tracing import Attempt
 from .upstream import Failure, check_status, completion
 
 
@@ -51,10 +52,12 @@ class Gateway:
             route = state.route
             attempt += 1
             healthy = None
+            trace = Attempt(request_id, attempt, body.stream)
             headers = {"X-Ferry-Route": route.name, "X-Ferry-Attempts": str(attempt)}
             try:
-                await self.attempt(route, body, request_id, out, headers)
+                await self.attempt(route, body, trace, out, headers)
             except Failure as exc:
+                trace.outcome = exc.code
                 healthy = False if exc.retry else None
                 if out.started:
                     return await out.interrupted(exc.code)
@@ -62,10 +65,12 @@ class Gateway:
                 if not exc.retry:
                     break
             else:
+                trace.outcome = "ok"
                 healthy = True
                 return
             finally:
                 state.leave(permit, healthy)
+                trace.record(route.name)
         if not attempt and all(state.circuit() != "closed" for state in candidates):
             failure = Failure("circuit_open", 503)
         result = error(failure.status, failure.code, "No completion was available.")
@@ -75,26 +80,30 @@ class Gateway:
         await out.respond(result)
 
     async def attempt(
-        self, route: Route, body: ChatRequest, request_id: str, out: Output, headers: dict[str, str]
+        self, route: Route, body: ChatRequest, trace: Attempt, out: Output, headers: dict[str, str]
     ) -> None:
         reply = None
         try:
             async with asyncio.timeout(route.first_token_s if body.stream else route.response_s):
-                reply = await self.client.send(self.request(route, body, request_id), stream=True)
+                reply = await self.client.send(self.request(route, body, trace.request_id), stream=True)
                 check_status(reply)
                 if body.stream:
                     source = packets(reply, route.alias)
                     prefix = await prelude(source)
+                    trace.first_output_ms = trace.elapsed()
                 else:
                     data = await completion(reply, route.alias)
+                    trace.usage(data.get("usage"))
             if not body.stream:
                 return await out.respond(JSONResponse(data, headers=headers))
             await out.begin_stream(headers)
             for packet in prefix:
+                trace.usage(packet.usage)
                 await out.write(packet.wire)
             while True:
                 async with asyncio.timeout(route.idle_s):
                     packet = await anext(source)
+                trace.usage(packet.usage)
                 await out.write(packet.wire, final=packet.wire == DONE)
                 if packet.wire == DONE:
                     return
