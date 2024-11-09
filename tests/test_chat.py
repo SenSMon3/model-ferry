@@ -10,6 +10,7 @@ from model_ferry.config import Route, Settings
 PATH = "/v1/chat/completions"
 BODY = {"model": "local-chat", "messages": [{"role": "user", "content": "private question"}]}
 PRIMARY = Route(name="primary", model="hidden", base_url="http://a/v1")
+BACKUP = Route(name="backup", model="second", base_url="http://b/v1")
 COMPLETION = {
     "object": "chat.completion",
     "id": "chatcmpl-test",
@@ -135,3 +136,35 @@ def test_non_stream_deadline_includes_response_headers():
     with gateway(stalled, PRIMARY.model_copy(update={"response_s": 0.03})) as client:
         reply = client.post(PATH, json=BODY)
         assert reply.status_code == 504
+
+
+@pytest.mark.parametrize("status", [408, 429, 500, 503])
+def test_transient_errors_try_next_matching_route_once(status):
+    seen = []
+
+    def provider(request):
+        seen.append((request.url.host, request.headers["x-request-id"]))
+        if request.url.host == "a":
+            return httpx.Response(status)
+        assert json.loads(request.content)["model"] == "second"
+        return httpx.Response(200, json=COMPLETION)
+
+    different = Route(name="elsewhere", alias="different", model="x", base_url="http://x/v1")
+    with gateway(provider, PRIMARY, different, BACKUP) as client:
+        reply = client.post(PATH, json=BODY)
+        request_id = reply.headers["x-request-id"]
+        assert seen == [("a", request_id), ("b", request_id)]
+        assert reply.headers["x-ferry-attempts"] == "2"
+        assert reply.headers["x-ferry-route"] == "backup"
+
+
+@pytest.mark.parametrize(("status", "result"), [(307, 502), (400, 400), (401, 502), (422, 422)])
+def test_rejection_does_not_replay_a_prompt_elsewhere(status, result):
+    def provider(request):
+        assert request.url.host == "a"
+        return httpx.Response(status, headers={"location": "http://b/v1"})
+
+    with gateway(provider, PRIMARY, BACKUP) as client:
+        reply = client.post(PATH, json=BODY)
+        assert reply.status_code == result
+        assert reply.headers["x-ferry-attempts"] == "1"

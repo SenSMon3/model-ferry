@@ -34,23 +34,36 @@ class Gateway:
         )
 
     async def complete(self, body: ChatRequest, request_id: str) -> JSONResponse:
-        route = next((r for r in self.routes if r.alias == body.model), None)
-        if route is None:
+        routes = [r for r in self.routes if r.alias == body.model]
+        if not routes:
             return error(404, "model_not_found", "Unknown model alias.")
         if body.stream:
             return error(400, "unsupported_stream", "Streaming is unavailable.")
+        failure = Failure("unavailable", 503)
+        for attempt, route in enumerate(routes, 1):
+            try:
+                data = await self.attempt(route, body, request_id)
+            except Failure as exc:
+                failure = exc
+                if not exc.retry:
+                    break
+            else:
+                headers = {"X-Ferry-Route": route.name, "X-Ferry-Attempts": str(attempt)}
+                return JSONResponse(data, headers=headers)
+        result = error(failure.status, failure.code, "No completion was available.")
+        result.headers["X-Ferry-Attempts"] = str(attempt)
+        return result
+
+    async def attempt(self, route: Route, body: ChatRequest, request_id: str) -> dict:
         try:
             async with asyncio.timeout(route.response_s):
                 reply = await self.client.send(self.request(route, body, request_id), stream=True)
                 try:
                     check_status(reply)
-                    data = await completion(reply, route.alias)
+                    return await completion(reply, route.alias)
                 finally:
                     await reply.aclose()
-            return JSONResponse(data, headers={"X-Ferry-Route": route.name})
-        except (TimeoutError, httpx.TimeoutException):
-            return error(504, "upstream_timeout", "The provider timed out.")
-        except httpx.HTTPError:
-            return error(502, "connection_failed", "The provider connection failed.")
-        except Failure as exc:
-            return error(exc.status, exc.code, "The provider did not return a completion.")
+        except (TimeoutError, httpx.TimeoutException) as exc:
+            raise Failure("upstream_timeout", 504) from exc
+        except httpx.HTTPError as exc:
+            raise Failure("connection_failed") from exc
