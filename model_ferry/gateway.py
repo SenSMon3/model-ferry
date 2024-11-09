@@ -1,3 +1,4 @@
+import asyncio
 import os
 
 import httpx
@@ -5,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from .config import Route, Settings
 from .protocol import ChatRequest, error
+from .upstream import Failure, check_status, completion
 
 
 class Gateway:
@@ -38,12 +40,17 @@ class Gateway:
         if body.stream:
             return error(400, "unsupported_stream", "Streaming is unavailable.")
         try:
-            reply = await self.client.send(self.request(route, body, request_id))
-            reply.raise_for_status()
-            data = reply.json()
-            if not isinstance(data, dict) or not data.get("choices"):
-                raise ValueError("Expected a completion")
-            data["model"] = route.alias
+            async with asyncio.timeout(route.response_s):
+                reply = await self.client.send(self.request(route, body, request_id), stream=True)
+                try:
+                    check_status(reply)
+                    data = await completion(reply, route.alias)
+                finally:
+                    await reply.aclose()
             return JSONResponse(data, headers={"X-Ferry-Route": route.name})
-        except (ValueError, httpx.HTTPError):
-            return error(502, "upstream_error", "The provider did not return a completion.")
+        except (TimeoutError, httpx.TimeoutException):
+            return error(504, "upstream_timeout", "The provider timed out.")
+        except httpx.HTTPError:
+            return error(502, "connection_failed", "The provider connection failed.")
+        except Failure as exc:
+            return error(exc.status, exc.code, "The provider did not return a completion.")
