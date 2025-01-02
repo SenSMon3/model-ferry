@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 
 from .config import Settings, load_settings
+from .delivery import Delivery
 from .gateway import Gateway
 from .protocol import ChatRequest, error
 from .tracing import RequestID
@@ -31,7 +32,7 @@ def create_app(
 
     @app.post("/v1/chat/completions")
     async def complete(body: ChatRequest, request: Request):
-        return await app.state.gateway.complete(body, request.state.request_id)
+        return Delivery(lambda out: app.state.gateway.complete(body, request.state.request_id, out))
 
     @app.get("/health")
     async def health():
