@@ -69,6 +69,7 @@ function render(ms) {
   $("first").textContent = tokens.length ? tokens[0].ms.toFixed(2) + " ms" : "—";
   $("attempts").textContent = occurred.filter(e => e.kind === "open").length;
   $("event").textContent = last.ms.toFixed(2) + " ms · " + last.lane + " · " + describe(last);
+  scrub.setAttribute("aria-valuetext", $("event").textContent);
   for (const row of $("rows").children) row.classList.toggle("current", row.sectionRowIndex === occurred.length - 1);
   $("play").textContent = frame ? "Pause" : t >= duration ? "Replay" : "Play";
 }
@@ -92,7 +93,7 @@ function select(id) {
   $("count").textContent = trace.events.length + " events";
   $("decision").textContent = scenarios[id][0];
   $("decision").parentElement.classList.toggle("fault", id === "broken");
-  $("why").textContent = scenarios[id][1] + " Primary deadline: " + trace.budgetMs + " ms.";
+  $("why").textContent = scenarios[id][1] + " The primary had " + trace.budgetMs + " ms to start.";
   buildTimeline();
   render(duration);
 }
