@@ -15,7 +15,9 @@ MAX_PRELUDE_EVENTS = 32
 
 
 def encode(data: dict) -> bytes:
-    return b"data: " + json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode() + b"\n\n"
+    return (
+        b"data: " + json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode() + b"\n\n"
+    )
 
 
 def has_output(data: dict) -> bool:

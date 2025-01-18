@@ -36,11 +36,21 @@ class Attempt:
 
     def record(self, name: str) -> None:
         # No free-form provider strings, request headers, messages or exception text.
-        LOG.info(json.dumps({
-            "request_id": self.request_id, "attempt": self.number, "route": name,
-            "stream": self.stream, "outcome": self.outcome, "elapsed_ms": self.elapsed(),
-            "first_output_ms": self.first_output_ms, "usage": self.tokens or None,
-        }, separators=(",", ":")))
+        LOG.info(
+            json.dumps(
+                {
+                    "request_id": self.request_id,
+                    "attempt": self.number,
+                    "route": name,
+                    "stream": self.stream,
+                    "outcome": self.outcome,
+                    "elapsed_ms": self.elapsed(),
+                    "first_output_ms": self.first_output_ms,
+                    "usage": self.tokens or None,
+                },
+                separators=(",", ":"),
+            )
+        )
 
 
 class RequestID:

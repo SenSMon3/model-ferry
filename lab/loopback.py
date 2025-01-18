@@ -17,8 +17,15 @@ class LocalServer(uvicorn.Server):
 async def serve(app: FastAPI) -> AsyncIterator[str]:
     """Bind an ephemeral loopback port before startup to avoid port races."""
     config = uvicorn.Config(
-        app, host="127.0.0.1", port=0, access_log=False, log_config=None,
-        loop="asyncio", ws="none", lifespan="on", timeout_graceful_shutdown=2,
+        app,
+        host="127.0.0.1",
+        port=0,
+        access_log=False,
+        log_config=None,
+        loop="asyncio",
+        ws="none",
+        lifespan="on",
+        timeout_graceful_shutdown=2,
     )
     server = LocalServer(config)
     with socket.socket() as sock:

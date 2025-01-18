@@ -4,7 +4,6 @@ from threading import Event
 
 import httpx
 import pytest
-
 from test_chat import BACKUP, BODY, COMPLETION, PATH, PRIMARY, gateway
 
 SINGLE = PRIMARY.model_copy(update={"max_inflight": 1})

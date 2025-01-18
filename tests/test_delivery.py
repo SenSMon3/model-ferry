@@ -3,7 +3,6 @@ import json
 
 import httpx
 import pytest
-
 from test_chat import BACKUP, BODY, PATH, PRIMARY, gateway
 from test_stream import DONE, ROLE, STOP, TEXT, USAGE, stream
 

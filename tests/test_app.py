@@ -10,10 +10,12 @@ def test_health_does_not_probe_upstreams():
 
 
 def test_models_list_aliases_once_and_keep_route_details_private():
-    settings = Settings(routes=tuple(
-        Route(name=f"host-{i}", model="private", base_url="http://up/v1", alias=alias)
-        for i, alias in enumerate(["local-chat", "other", "local-chat"])
-    ))
+    settings = Settings(
+        routes=tuple(
+            Route(name=f"host-{i}", model="private", base_url="http://up/v1", alias=alias)
+            for i, alias in enumerate(["local-chat", "other", "local-chat"])
+        )
+    )
     with TestClient(create_app(settings)) as client:
         response = client.get("/v1/models")
         assert [model["id"] for model in response.json()["data"]] == ["local-chat", "other"]

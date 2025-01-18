@@ -2,14 +2,14 @@ import asyncio
 
 import httpx
 import pytest
+from test_chat import BACKUP, PRIMARY
+from test_delivery import ASK, Delayed, delayed
+from test_stream import ROLE, TEXT
 
 from model_ferry.config import Settings
 from model_ferry.delivery import Delivery
 from model_ferry.gateway import Gateway
 from model_ferry.protocol import ChatRequest
-from test_chat import BACKUP, PRIMARY
-from test_delivery import ASK, Delayed, delayed
-from test_stream import ROLE, TEXT
 
 
 @pytest.mark.parametrize("prefix", [ROLE, TEXT])

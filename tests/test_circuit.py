@@ -1,7 +1,7 @@
 import httpx
+from test_chat import BODY, PATH, PRIMARY, gateway
 
 from model_ferry.state import RouteState
-from test_chat import BODY, PATH, PRIMARY, gateway
 
 ROUTE = PRIMARY.model_copy(update={"failure_limit": 1, "cooldown_s": 30})
 
