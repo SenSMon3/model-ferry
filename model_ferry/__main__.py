@@ -1,10 +1,12 @@
 import argparse
+import logging
 from pathlib import Path
 
 import uvicorn
 
 from .app import create_app
 from .config import load_settings
+from .tracing import LOG
 
 
 def main() -> None:
@@ -17,6 +19,9 @@ def main() -> None:
         app = create_app(load_settings(args.config))
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
+    LOG.addHandler(logging.StreamHandler())
+    LOG.setLevel(logging.INFO)
+    LOG.propagate = False
     uvicorn.run(app, host=args.host, port=args.port, access_log=False)
 
 

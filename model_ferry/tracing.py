@@ -1,9 +1,46 @@
 """Issue server-side IDs so arbitrary caller input never becomes a log field."""
 
+import json
+import logging
+import time
+from dataclasses import dataclass, field
 from uuid import uuid4
 
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+LOG = logging.getLogger("model_ferry.attempt")
+TOKEN_KEYS = ("prompt_tokens", "completion_tokens", "total_tokens")
+
+
+@dataclass
+class Attempt:
+    request_id: str
+    number: int
+    stream: bool
+    started: float = field(default_factory=time.monotonic)
+    outcome: str = "cancelled"
+    first_output_ms: float | None = None
+    tokens: dict[str, int] = field(default_factory=dict)
+
+    def elapsed(self) -> float:
+        return round((time.monotonic() - self.started) * 1000, 2)
+
+    def usage(self, raw: object) -> None:
+        if not isinstance(raw, dict):
+            return
+        for key in TOKEN_KEYS:
+            value = raw.get(key)
+            if type(value) is int and 0 <= value < 2**63:
+                self.tokens[key] = value
+
+    def record(self, name: str) -> None:
+        # No free-form provider strings, request headers, messages or exception text.
+        LOG.info(json.dumps({
+            "request_id": self.request_id, "attempt": self.number, "route": name,
+            "stream": self.stream, "outcome": self.outcome, "elapsed_ms": self.elapsed(),
+            "first_output_ms": self.first_output_ms, "usage": self.tokens or None,
+        }, separators=(",", ":")))
 
 
 class RequestID:
