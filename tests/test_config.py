@@ -13,7 +13,7 @@ def test_file_wins_over_environment(monkeypatch):
     assert route.model == "dev-tag"
     assert route.base_url == "http://localhost:7000/proxy/v1"
     example = load_settings(Path("examples/ollama.toml"))
-    assert example.routes[0].model == "qwen2:7b"
+    assert example.routes[0].model == "qwen3:8b"
 
 
 @pytest.mark.parametrize(

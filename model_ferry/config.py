@@ -67,7 +67,7 @@ def load_settings(path: Path | None = None) -> Settings:
             Route(
                 name="ollama",
                 base_url=os.getenv("FERRY_BASE_URL", "http://127.0.0.1:11434/v1"),
-                model=os.getenv("FERRY_MODEL", "qwen2:7b"),
+                model=os.getenv("FERRY_MODEL", "qwen3:8b"),
             ),
         )
     )

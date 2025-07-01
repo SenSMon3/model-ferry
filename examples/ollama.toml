@@ -3,7 +3,7 @@
 name = "ollama"
 alias = "local-chat"
 base_url = "http://127.0.0.1:11434/v1"
-model = "qwen2:7b"
+model = "qwen3:8b"
 first_token_s = 120
 idle_s = 60
 response_s = 240

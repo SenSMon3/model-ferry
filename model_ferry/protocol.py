@@ -1,9 +1,10 @@
 """The request envelope is stable. Provider-specific generation options pass through."""
 
-from typing import Any
+import json
+from typing import Any, Self
 
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 
 class Message(BaseModel):
@@ -16,6 +17,15 @@ class ChatRequest(BaseModel):
     model: str = Field(min_length=1)
     messages: list[Message] = Field(min_length=1)
     stream: StrictBool = False
+
+    @model_validator(mode="after")
+    def check_extensions(self) -> Self:
+        # Extras can contain non-finite floats or lone surrogates accepted by json.loads.
+        try:
+            json.dumps(self.model_dump(), ensure_ascii=False, allow_nan=False).encode()
+        except (ValueError, RecursionError) as exc:
+            raise ValueError("Invalid provider option") from exc
+        return self
 
     def for_model(self, tag: str) -> dict[str, Any]:
         return {**self.model_dump(), "model": tag}
