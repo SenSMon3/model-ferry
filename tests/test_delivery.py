@@ -91,3 +91,43 @@ def test_idle_timeout_after_output_does_not_retry():
         assert b"upstream_timeout" in reply.content
         assert DONE not in reply.content
         assert source.closed
+
+
+def test_role_noise_does_not_keep_an_idle_stream_open():
+    class Noisy(Delayed):
+        async def __aiter__(self):
+            yield TEXT
+            for _ in range(10):
+                # Stay above the Windows event loop timer resolution.
+                await asyncio.sleep(0.03)
+                yield ROLE
+            yield DONE
+
+    source = Noisy(TEXT)
+    route = PRIMARY.model_copy(update={"idle_s": 0.07})
+    with gateway(lambda _: delayed(source), route) as client:
+        reply = client.post(PATH, json=ASK)
+        assert b"upstream_timeout" in reply.content
+        assert DONE not in reply.content
+        assert source.closed
+
+
+@pytest.mark.parametrize("committed", [True, False])
+def test_abrupt_network_failure_respects_the_commit_point(committed):
+    class Dropped(Delayed):
+        async def __aiter__(self):
+            yield self.prefix
+            raise httpx.RemoteProtocolError("private network details")
+
+    source = Dropped(TEXT if committed else ROLE)
+
+    def provider(request):
+        return delayed(source) if request.url.host == "a" else stream(TEXT, STOP, DONE)
+
+    with gateway(provider, PRIMARY, BACKUP) as client:
+        reply = client.post(PATH, json=ASK)
+        assert source.closed
+        assert b"private" not in reply.content
+        assert (b"connection_failed" in reply.content) == committed
+        assert (DONE in reply.content) != committed
+        assert reply.headers["x-ferry-route"] == ("primary" if committed else "backup")

@@ -102,13 +102,21 @@ class Gateway:
             for packet in prefix:
                 trace.usage(packet.usage)
                 await out.write(packet.wire)
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + route.idle_s
             while True:
-                async with asyncio.timeout(route.idle_s):
+                # Role-only packets and keep-alives cannot extend an idle stream.
+                async with asyncio.timeout_at(deadline):
                     packet = await anext(source)
                 trace.usage(packet.usage)
+                sending = loop.time()
                 await out.write(packet.wire, final=packet.wire == DONE)
                 if packet.wire == DONE:
                     return
+                if packet.output:
+                    deadline = loop.time() + route.idle_s
+                else:
+                    deadline += loop.time() - sending
         except (TimeoutError, httpx.TimeoutException) as exc:
             raise Failure("upstream_timeout", 504) from exc
         except httpx.HTTPError as exc:
