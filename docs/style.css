@@ -82,8 +82,8 @@ h2 { font-size: 1.19rem; line-height: 1.24; letter-spacing: -.025em }
 .token { position: absolute; top: 12px; width: 3px; height: 14px; background: #fff; transform: translateX(-50%); opacity: .8 }
 .cursor { position: absolute; top: 16px; bottom: -4px; border-left: 2px solid var(--ink); pointer-events: none }
 .controls { gap: 15px; margin-top: 18px }
-.primary { border-radius: 8px; padding: 9px 0; background: var(--sea); color: white; font-size: .91rem; min-width: 86px }
-.primary:hover { background: #07584f }
+#play { border-radius: 8px; padding: 9px 0; background: var(--sea); color: white; font-size: .91rem; min-width: 86px }
+#play:hover { background: #07584f }
 #step { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 8px; border: 1px solid var(--line) }
 #step:hover { background: var(--paper) }
 input { min-width: 0; width: 100%; accent-color: var(--sea) }
