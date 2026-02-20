@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Model Ferry · Stream lab</title>
+  <meta name="description" content="Replay four Chat Completions streams from a local failover experiment. Inspect provider events and client output side by side.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23147e70' d='M2 15h28l-8 10H10zm7-3V6h13v6z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="traces.js" defer></script>
+  <script src="lab.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg viewBox="0 0 34 30" width="33" height="30" aria-hidden="true">
+        <path d="M2 13h30l-7 10H10ZM9 11V6h15v5M14 6V1h5v5" fill="currentColor"/>
+        <path d="M3 26q3 4 7 0 4 4 7 0 4 4 7 0 4 4 7 0" fill="none" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      Model Ferry
+    </div>
+    <nav><a href="#method">Run locally</a><a href="https://github.com/SenSMon3/model-ferry">GitHub <span aria-hidden="true">↗</span></a></nav>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <div>
+      <p class="eyebrow">Chat Completions / Stream lab</p>
+      <h1>When can a stream<br> switch providers?</h1>
+      <p>Replay four recorded requests. Watch what reaches the client when a provider stalls or drops the connection.</p>
+    </div>
+    <img src="ferry.svg" alt="" width="510" height="172">
+  </section>
+
+  <noscript>This interactive replay needs JavaScript. The full <a href="traces.js">event log</a> also works as plain text.</noscript>
+  <section aria-label="Stream replay" class="experiment">
+    <div class="choices" role="group" aria-label="Choose a recorded scenario">
+      <button data-case="slow" aria-pressed="true"><small>01</small>Late first token</button>
+      <button data-case="broken" aria-pressed="false"><small>02</small>Stream cut short</button>
+      <button data-case="invalid" aria-pressed="false"><small>03</small>Malformed frame</button>
+      <button data-case="steady" aria-pressed="false"><small>04</small>Healthy stream</button>
+    </div>
+    <div class="panel">
+      <div class="chart">
+        <div class="chart-title">
+          <h2>Request timeline</h2>
+          <output id="clock" for="scrub"></output>
+        </div>
+        <div id="lanes" aria-hidden="true"></div>
+        <div class="controls">
+          <button class="primary" id="play">Replay</button>
+          <input type="range" id="scrub" aria-label="Replay position" min="0" step="0.01">
+          <button id="step" title="Next event" aria-label="Next event">
+            <svg width="17" height="16" viewBox="0 0 17 16" fill="currentColor" aria-hidden="true">
+              <path d="M2 2v12l9-6zM12 2h2v12h-2z"/>
+            </svg>
+          </button>
+        </div>
+        <p class="event" id="event"></p>
+      </div>
+      <aside aria-label="Client response">
+        <p class="eyebrow">Client output</p>
+        <div class="transcript">
+          <p id="answer"></p>
+          <code id="terminal"></code>
+        </div>
+        <dl>
+          <div><dt>Provider</dt><dd id="provider"></dd></div>
+          <div><dt>First text</dt><dd id="first"></dd></div>
+          <div><dt>Upstream calls</dt><dd id="attempts"></dd></div>
+        </dl>
+      </aside>
+    </div>
+    <div class="decision" aria-live="polite">
+      <h2 id="decision"></h2><p id="why"></p>
+    </div>
+  </section>
+  <details id="events">
+    <summary>Inspect the full event log <span id="count"></span></summary>
+    <table>
+      <thead><tr><th>Time (ms)</th><th>Source</th><th>Event</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </details>
+  <section id="method">
+    <div>
+      <p class="eyebrow">Reproduce the experiment</p>
+      <h2>Run the same four requests.</h2>
+      <p>From the repository root, use Python 3.11 or newer in a fresh virtual environment. The lab starts three temporary servers on loopback.</p>
+    </div>
+    <div>
+      <pre><code>python -m pip install .
+python -m lab.replay</code></pre>
+      <p>These are recorded TCP timings from one machine. Two synthetic providers supply the text and token counts. No API key or model is needed.</p>
+    </div>
+  </section>
+</main>
+<footer class="wrap bar">
+  <span>Model Ferry</span>
+  <a href="https://github.com/SenSMon3/model-ferry/tree/main/lab">Experiment source ↗</a>
+</footer>
+</body>
+</html>

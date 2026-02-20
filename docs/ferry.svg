@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 172" fill="none">
+  <defs>
+    <path id="wave" d="M0 0q9 6 18 0t18 0 18 0 18 0"/>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <path d="M0 0V6" stroke="#123944" stroke-width="2"/>
+    </pattern>
+    <g id="buoy" stroke="#183a44" stroke-width="2" stroke-linejoin="round">
+      <path d="M-7 0l3-11h8L7 0z" fill="#f5a341"/>
+      <path d="M-11 0h22l-4 4H-7zM0-11v-7" fill="#183a44"/>
+      <circle cy="-19" r="2" fill="#fbf9ef"/>
+    </g>
+  </defs>
+  <circle cx="354" cy="69" r="53" fill="#f7be5e"/>
+  <g stroke="#96bfb5" stroke-width="1.2">
+    <path d="M3 121h480M22 130h460M66 141h394M125 151h262M184 161h115"/>
+    <use href="#wave" x="20" y="109"/><use href="#wave" x="102" y="115"/>
+    <use href="#wave" x="357" y="110"/><use href="#wave" x="415" y="103"/>
+  </g>
+  <g stroke="#183a44" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M25 83c69-41 86 8 155 3M332 71Q418 45 451 83" stroke-width="1.6" stroke-dasharray="5 6"/>
+    <circle cx="25" cy="83" r="4" fill="#fbf9ef" stroke-width="2"/>
+    <circle cx="451" cy="83" r="4" fill="#fbf9ef" stroke-width="2"/>
+    <path d="M121 109h59M104 103h74M86 98h50" stroke-width="2"/>
+    <path d="M168 103l16-28h126l11 24M205 74V51h72l8 23" fill="#fbf9ef" stroke-width="3"/>
+    <path d="M183 75h129M199 51h81" stroke-width="4"/>
+    <path d="M206 61h70v7h-70z" fill="#183a44"/>
+    <path d="M225 60v9M244 60v9M261 60v9" stroke="#fbf9ef" stroke-width="4"/>
+    <path d="M217 49V19m0 12h-14m14-8 21 3-21 9" stroke-width="2.5" fill="#f5a341"/>
+    <path d="M192 72 181 52h12l9 20" fill="#1c8279" stroke-width="2.5"/>
+    <path d="M149 96h141l12-8h44l-33 35H177Z" fill="#117f72" stroke-width="3"/>
+    <path d="M161 109h145l27-7-20 21H177Z" fill="#183a44"/>
+    <path d="M176 117h120" stroke="#fbf9ef" stroke-width="1.5"/>
+    <path d="M188 82h30v13h-30zM224 82h30v13h-30z" fill="#e7b154" stroke-width="2"/>
+    <path d="M188 82h30v13h-30zM224 82h30v13h-30z" fill="url(#hatch)"/>
+    <path d="M264 96V82h29v11" stroke-width="2.5"/>
+    <circle cx="314" cy="97" r="3" fill="#fbf9ef"/>
+    <path d="M120 43q7-4 14 3 4-9 11-8M150 29q6-5 12 2 2-7 8-8M97 58q6-2 10 4 3-7 9-7" stroke-width="2.3"/>
+  </g>
+  <use href="#buoy" x="59" y="120"/><use href="#buoy" x="422" y="130"/>
+  <g stroke="#157568" stroke-width="2.5" stroke-linecap="round">
+    <use href="#wave" x="146" y="124"/><use href="#wave" x="211" y="124"/>
+    <use href="#wave" x="277" y="124"/><path d="M138 136h42m13 0h55m14 0h33m16 0h20"/>
+  </g>
+</svg>
