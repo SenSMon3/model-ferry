@@ -85,7 +85,9 @@ class Gateway:
         reply = None
         try:
             async with asyncio.timeout(route.first_token_s if body.stream else route.response_s):
-                reply = await self.client.send(self.request(route, body, trace.request_id), stream=True)
+                reply = await self.client.send(
+                    self.request(route, body, trace.request_id), stream=True
+                )
                 check_status(reply)
                 if body.stream:
                     source = packets(reply, route.alias)

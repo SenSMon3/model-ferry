@@ -35,20 +35,32 @@ def test_maps_model_preserves_extensions_and_does_not_forward_credentials(monkey
         assert str(request.url) == "http://a/v1/chat/completions"
         assert request.headers["authorization"] == "Bearer test-token"
         assert "cookie" not in request.headers
-        assert json.loads(request.content) == {**BODY, "model": "hidden", "stream": False, "seed": 0}
+        assert json.loads(request.content) == {
+            **BODY,
+            "model": "hidden",
+            "stream": False,
+            "seed": 0,
+        }
         return httpx.Response(200, json=COMPLETION, headers={"set-cookie": "sticky=1"})
 
     with gateway(provider, route) as client:
         for _ in range(2):
-            reply = client.post(PATH, json={**BODY, "seed": 0}, headers={"Authorization": "private"})
+            reply = client.post(
+                PATH, json={**BODY, "seed": 0}, headers={"Authorization": "private"}
+            )
             assert reply.json() == {**COMPLETION, "model": "local-chat"}
             assert reply.headers["x-ferry-route"] == "primary"
             assert "set-cookie" not in reply.headers
 
 
-@pytest.mark.parametrize(("change", "status"), [
-    ({"messages": []}, 400), ({"stream": "secret"}, 400), ({"model": "unknown"}, 404),
-])
+@pytest.mark.parametrize(
+    ("change", "status"),
+    [
+        ({"messages": []}, 400),
+        ({"stream": "secret"}, 400),
+        ({"model": "unknown"}, 404),
+    ],
+)
 def test_bad_inputs_never_reach_provider_or_echo_body(change, status):
     with gateway(lambda request: pytest.fail("unexpected call")) as client:
         reply = client.post(PATH, json={**BODY, **change})
@@ -79,16 +91,26 @@ def test_server_generated_request_ids_reach_both_sides_even_on_error():
         assert invalid.headers["x-request-id"] != observed[0]
 
 
-@pytest.mark.parametrize("format_option", [
-    {"type": "json_object"},
-    {"type": "json_schema", "json_schema": {"name": "suggestion", "schema": {"type": "object"}}},
-])
+@pytest.mark.parametrize(
+    "format_option",
+    [
+        {"type": "json_object"},
+        {
+            "type": "json_schema",
+            "json_schema": {"name": "suggestion", "schema": {"type": "object"}},
+        },
+    ],
+)
 def test_structured_output_is_a_string_and_its_format_passes_through(format_option):
     evidence = "charged twice"
-    content = json.dumps({
-        "category": "BILLING", "priority": "NORMAL",
-        "reason": "Duplicate payment.", "evidence": evidence,
-    })
+    content = json.dumps(
+        {
+            "category": "BILLING",
+            "priority": "NORMAL",
+            "reason": "Duplicate payment.",
+            "evidence": evidence,
+        }
+    )
     messages = [
         {"role": "system", "content": "Return JSON."},
         {"role": "user", "content": json.dumps({"title": "Invoice", "body": evidence})},
@@ -102,16 +124,29 @@ def test_structured_output_is_a_string_and_its_format_passes_through(format_opti
         return httpx.Response(200, json={**COMPLETION, "choices": [{"message": message}]})
 
     with gateway(provider) as client:
-        reply = client.post(PATH, json={
-            **BODY, "messages": messages, "response_format": format_option, "stream": False,
-        })
+        reply = client.post(
+            PATH,
+            json={
+                **BODY,
+                "messages": messages,
+                "response_format": format_option,
+                "stream": False,
+            },
+        )
         assert reply.json()["choices"][0]["message"]["content"] == content
 
 
-@pytest.mark.parametrize("data", [
-    b"not JSON", b"null", b'{"choices":[{}]}', b'{"choices":"oops"}',
-    b'{"choices":[{"message":{"content":NaN}}]}', b'{"error":"private"}',
-])
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"not JSON",
+        b"null",
+        b'{"choices":[{}]}',
+        b'{"choices":"oops"}',
+        b'{"choices":[{"message":{"content":NaN}}]}',
+        b'{"error":"private"}',
+    ],
+)
 def test_reject_malformed_completions(data):
     with gateway(lambda _: httpx.Response(200, content=data)) as client:
         reply = client.post(PATH, json=BODY)

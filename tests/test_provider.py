@@ -4,10 +4,15 @@ from fastapi.testclient import TestClient
 from lab.provider import PATH, provider
 
 
-@pytest.mark.parametrize("name,scenario,done", [
-    ("primary", "broken", False), ("primary", "invalid", False),
-    ("primary", "steady", True), ("backup", "broken", True),
-])
+@pytest.mark.parametrize(
+    "name,scenario,done",
+    [
+        ("primary", "broken", False),
+        ("primary", "invalid", False),
+        ("primary", "steady", True),
+        ("backup", "broken", True),
+    ],
+)
 def test_faults_are_confined_to_primary(name, scenario, done):
     seen = []
 

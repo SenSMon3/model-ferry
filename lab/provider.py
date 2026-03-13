@@ -30,8 +30,10 @@ def provider(name: str, scenario: str, record: Record) -> FastAPI:
 
 async def generate(name: str, scenario: str, record: Record) -> AsyncIterator[bytes]:
     envelope = {
-        "id": f"chatcmpl-{uuid4().hex}", "object": "chat.completion.chunk",
-        "model": name, "created": 0,
+        "id": f"chatcmpl-{uuid4().hex}",
+        "object": "chat.completion.chunk",
+        "model": name,
+        "created": 0,
     }
 
     def frame(delta: dict, finish: str | None = None) -> bytes:

@@ -16,10 +16,18 @@ def test_file_wins_over_environment(monkeypatch):
     assert example.routes[0].model == "qwen3:8b"
 
 
-@pytest.mark.parametrize("url", [
-    "file:///tmp/v1", "http:///v1", "https://example.org", "http://a/v1?key=secret",
-    "http://foo:secret@localhost/v1", "http://a/v1#secret", "http://a:99999/v1",
-])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///tmp/v1",
+        "http:///v1",
+        "https://example.org",
+        "http://a/v1?key=secret",
+        "http://foo:secret@localhost/v1",
+        "http://a/v1#secret",
+        "http://a:99999/v1",
+    ],
+)
 def test_reject_ambiguous_url_without_echoing_secrets(url):
     with pytest.raises(ValidationError) as error:
         Route(name="primary", base_url=url, model="a")

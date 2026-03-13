@@ -8,10 +8,15 @@ from model_ferry.upstream import Failure
 
 
 def chunk(delta, finish=None, stream_id="id"):
-    return encode({
-        "id": stream_id, "object": "chat.completion.chunk", "created": 0, "model": "upstream",
-        "choices": [{"delta": delta, "index": 0, "finish_reason": finish}],
-    })
+    return encode(
+        {
+            "id": stream_id,
+            "object": "chat.completion.chunk",
+            "created": 0,
+            "model": "upstream",
+            "choices": [{"delta": delta, "index": 0, "finish_reason": finish}],
+        }
+    )
 
 
 ROLE = chunk({"role": "assistant", "content": ""})
@@ -35,11 +40,17 @@ def read(*pieces):
     return asyncio.run(run())
 
 
-@pytest.mark.parametrize("first", [
-    TEXT, STOP, chunk({"content": " "}), chunk({"refusal": "no"}),
-    chunk({"tool_calls": [{"index": 0, "function": {"name": "lookup"}}]}),
-    chunk({"reasoning_content": "thinking"}),
-])
+@pytest.mark.parametrize(
+    "first",
+    [
+        TEXT,
+        STOP,
+        chunk({"content": " "}),
+        chunk({"refusal": "no"}),
+        chunk({"tool_calls": [{"index": 0, "function": {"name": "lookup"}}]}),
+        chunk({"reasoning_content": "thinking"}),
+    ],
+)
 def test_prelude_selects_first_output_including_tool_calls_and_empty_finishes(first):
     prefix, rest = read(ROLE, first, USAGE, DONE)
     assert len(prefix) == 2
@@ -48,13 +59,16 @@ def test_prelude_selects_first_output_including_tool_calls_and_empty_finishes(fi
     assert rest[-1].wire == DONE
 
 
-@pytest.mark.parametrize(("wire", "reason"), [
-    (ROLE + DONE, "empty_stream"),
-    (ROLE * 33, "prelude_too_large"),
-    (TEXT + STOP, "truncated_stream"),
-    (TEXT + chunk({}, "stop", "other"), "stream_id_changed"),
-    (chunk({"content": 3}), "invalid_response"),
-])
+@pytest.mark.parametrize(
+    ("wire", "reason"),
+    [
+        (ROLE + DONE, "empty_stream"),
+        (ROLE * 33, "prelude_too_large"),
+        (TEXT + STOP, "truncated_stream"),
+        (TEXT + chunk({}, "stop", "other"), "stream_id_changed"),
+        (chunk({"content": 3}), "invalid_response"),
+    ],
+)
 def test_invalid_streams(wire, reason):
     with pytest.raises(Failure, match=reason):
         read(wire)

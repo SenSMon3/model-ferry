@@ -36,10 +36,14 @@ async def run(scenario: str) -> dict:
         routes = []
         for name in ("primary", "backup"):
             upstream = await stack.enter_async_context(serve(provider(name, scenario, record)))
-            routes.append(Route(
-                name=name, model=name, base_url=f"{upstream}/v1",
-                first_token_s=BUDGET_MS / 1000 if name == "primary" else 2,
-            ))
+            routes.append(
+                Route(
+                    name=name,
+                    model=name,
+                    base_url=f"{upstream}/v1",
+                    first_token_s=BUDGET_MS / 1000 if name == "primary" else 2,
+                )
+            )
         gateway = await stack.enter_async_context(serve(create_app(Settings(routes=tuple(routes)))))
         client = await stack.enter_async_context(
             httpx.AsyncClient(base_url=gateway, trust_env=False, timeout=4)
@@ -77,8 +81,12 @@ async def run(scenario: str) -> dict:
             raise RuntimeError("An upstream slot was not released")
 
     result = {
-        "id": scenario, "budgetMs": BUDGET_MS, "route": route, "attempts": attempts,
-        "http": response.status_code, "events": events,
+        "id": scenario,
+        "budgetMs": BUDGET_MS,
+        "route": route,
+        "attempts": attempts,
+        "http": response.status_code,
+        "events": events,
     }
     verify(result)
     return result
@@ -116,8 +124,10 @@ async def main() -> None:
         result = await run(scenario)
         reports.append(result)
         last = next(e for e in reversed(result["events"]) if e["lane"] == "client")
-        print(f"{scenario:8}  {result['route']:7}  {result['attempts']} call(s)  "
-              f"{last['ms']:7.2f} ms  {last['detail']}")
+        print(
+            f"{scenario:8}  {result['route']:7}  {result['attempts']} call(s)  "
+            f"{last['ms']:7.2f} ms  {last['detail']}"
+        )
     if args.write:
         data = json.dumps(reports, indent=2)
         args.write.write_text(f"window.FERRY_TRACES = {data};\n", encoding="utf-8", newline="\n")

@@ -2,11 +2,11 @@ import json
 import logging
 
 import httpx
-
-from model_ferry.tracing import LOG
 from test_chat import BACKUP, BODY, COMPLETION, PATH, PRIMARY, gateway
 from test_delivery import ASK
 from test_stream import DONE, STOP, TEXT, USAGE, stream
+
+from model_ferry.tracing import LOG
 
 
 def records(caplog):
@@ -15,8 +15,11 @@ def records(caplog):
 
 def test_logs_allowlisted_counts_without_request_or_response_text(caplog):
     usage = {
-        "prompt_tokens": 4, "completion_tokens": -1, "total_tokens": True,
-        "metadata": "private metadata", "provider_detail": {"reasoning": "secret"},
+        "prompt_tokens": 4,
+        "completion_tokens": -1,
+        "total_tokens": True,
+        "metadata": "private metadata",
+        "provider_detail": {"reasoning": "secret"},
     }
     caplog.set_level(logging.INFO, logger=LOG.name)
     with gateway(lambda _: httpx.Response(200, json={**COMPLETION, "usage": usage})) as client:

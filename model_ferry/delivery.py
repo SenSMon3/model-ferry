@@ -1,7 +1,8 @@
 """Own the ASGI response from upstream selection through the final byte."""
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable, Coroutine
+from typing import Any
 
 from fastapi.responses import Response
 from starlette.datastructures import MutableHeaders
@@ -34,12 +35,14 @@ class Output:
         await response(self.scope, self.receive, self.send)
 
     async def begin_stream(self, headers: dict[str, str]) -> None:
-        raw = MutableHeaders(headers={
-            **headers,
-            "Content-Type": "text/event-stream; charset=utf-8",
-            "Cache-Control": "no-cache, no-transform",
-            "X-Accel-Buffering": "no",
-        })
+        raw = MutableHeaders(
+            headers={
+                **headers,
+                "Content-Type": "text/event-stream; charset=utf-8",
+                "Cache-Control": "no-cache, no-transform",
+                "X-Accel-Buffering": "no",
+            }
+        )
         self.started = True
         await self.send({"type": "http.response.start", "status": 200, "headers": raw.raw})
 
@@ -47,17 +50,21 @@ class Output:
         await self.send({"type": "http.response.body", "body": data, "more_body": not final})
 
     async def interrupted(self, code: str) -> None:
-        event = {"error": {
-            "message": "The provider stream was interrupted.",
-            "code": code, "type": "server_error", "param": None,
-        }}
+        event = {
+            "error": {
+                "message": "The provider stream was interrupted.",
+                "code": code,
+                "type": "server_error",
+                "param": None,
+            }
+        }
         await self.write(encode(event), final=True)
 
 
 class Delivery(Response):
     """Delay HTTP headers until the gateway selects a provider or returns an error."""
 
-    def __init__(self, run: Callable[[Output], Awaitable[None]]):
+    def __init__(self, run: Callable[[Output], Coroutine[Any, Any, None]]):
         super().__init__()
         self.run = run
 
