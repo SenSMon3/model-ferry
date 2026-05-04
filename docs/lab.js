@@ -1,12 +1,33 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
+const tr = locale.text;
 const scenarios = {
   slow: ["Switch providers", "The primary sent a role and heartbeats, then missed its first-output deadline. The gateway discarded the role. Only the backup reached the client."],
   broken: ["Stop the stream", "The client already received “Pier” when the primary disconnected. The gateway closed the stream with an error. No backup was called."],
   invalid: ["Drop the bad frame", "The primary sent invalid JSON before any text. The gateway discarded the incomplete response and tried the backup."],
   steady: ["Stay on primary", "The first text arrived within the deadline. One provider sent all three text fragments, usage and the final [DONE] marker."]
 };
+const scenariosCN = {
+  slow: ["切到备用节点", "主节点只发来了角色帧和心跳，迟迟没返回正文。网关丢弃了缓存的角色帧，客户端只看到了备用节点的回答。"],
+  broken: ["就此停止", "主节点断开前，客户端已经看到了“Pier”。网关返回错误并结束响应，没有再请求备用节点。"],
+  invalid: ["丢弃损坏的数据帧", "第一段文本还没到，主节点就发来了无效的 JSON。网关丢弃了这段不完整的响应，改用备用节点。"],
+  steady: ["由主节点完成", "第一段文本按时到达。主节点依次发回三段文本、用量和结束标记 [DONE]。"]
+};
+const detailsCN = {
+  "Received the request": "收到请求",
+  "Received the selected role": "收到所选节点的角色帧",
+  "Sent the assistant role": "发出 assistant 角色帧",
+  "Sent malformed JSON": "发出无效的 JSON",
+  "Upstream generator closed": "上游生成器关闭",
+  "Sent stop, usage and [DONE]": "发出停止原因、用量和 [DONE]",
+  "Closed without [DONE]": "连接关闭，未收到 [DONE]",
+  "HTTP 200 via primary": "主节点返回 HTTP 200",
+  "HTTP 200 via backup": "备用节点返回 HTTP 200",
+  "9 fixture tokens": "样例用量为 9 个 token"
+};
+const lanesCN = { primary:"主节点", backup:"备用节点", client:"客户端" };
+const laneName = id => tr(id, lanesCN[id]);
 const buttons = document.querySelectorAll("[data-case]");
 const scrub = $("scrub");
 let trace, duration, frame = 0;
@@ -32,7 +53,7 @@ function buildTimeline() {
   for (const name of ["primary", "backup", "client"]) {
     const lane = node("div", "", "lane " + name);
     root.append(lane);
-    lane.append(node("b", name[0].toUpperCase() + name.slice(1)));
+    lane.append(node("b", tr(name[0].toUpperCase() + name.slice(1), lanesCN[name])));
     const own = trace.events.filter(e => e.lane === name && e.kind !== "send");
     if (!own.length) continue;
     const start = own[0].ms;
@@ -53,7 +74,8 @@ function buildTimeline() {
 }
 
 function describe(e) {
-  return e.kind === "token" ? "Text " + JSON.stringify(e.detail) : e.detail;
+  if (e.kind === "token") return tr("Text ", "文本 ") + JSON.stringify(e.detail);
+  return tr(e.detail, detailsCN[e.detail] ?? e.detail);
 }
 
 function render(ms, sync = true) {
@@ -67,16 +89,16 @@ function render(ms, sync = true) {
   const terminal = received.find(e => e.kind === "done" || e.kind === "error");
   $("clock").textContent = t.toFixed(1) + " / " + duration.toFixed(1) + " ms";
   document.querySelector(".cursor").style.left = t * 100 / duration + "%";
-  $("answer").textContent = tokens.map(e => e.detail).join("") || "Waiting…";
-  $("terminal").textContent = terminal ? terminal.detail : (tokens.length ? "streaming" : "");
+  $("answer").textContent = tokens.map(e => e.detail).join("") || tr("Waiting…", "等待响应…");
+  $("terminal").textContent = terminal ? terminal.detail : (tokens.length ? tr("streaming", "接收中") : "");
   $("terminal").classList.toggle("fault", terminal?.kind === "error");
-  $("provider").textContent = received.some(e => e.kind === "headers") ? trace.route : "—";
+  $("provider").textContent = received.some(e => e.kind === "headers") ? laneName(trace.route) : "—";
   $("first").textContent = tokens.length ? tokens[0].ms.toFixed(2) + " ms" : "—";
   $("attempts").textContent = occurred.filter(e => e.kind === "open").length;
-  $("event").textContent = last.ms.toFixed(2) + " ms · " + last.lane + " · " + describe(last);
+  $("event").textContent = last.ms.toFixed(2) + " ms · " + laneName(last.lane) + " · " + describe(last);
   scrub.setAttribute("aria-valuetext", $("event").textContent);
   for (const row of $("rows").children) row.classList.toggle("current", row.sectionRowIndex === occurred.length - 1);
-  $("play").textContent = frame ? "Pause" : t >= duration ? "Replay" : "Play";
+  $("play").textContent = frame ? tr("Pause", "暂停") : t >= duration ? tr("Replay", "重播") : tr("Play", "播放");
 }
 
 function stop() {
@@ -90,19 +112,33 @@ function select(id) {
   duration = trace.events.at(-1).ms;
   scrub.max = duration;
   for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.case === id));
-  $("rows").replaceChildren(...trace.events.map(e => {
-    const row = node("tr", "");
-    for (const value of [e.ms.toFixed(2), e.lane, describe(e)]) row.append(node("td", value));
-    return row;
-  }));
-  $("count").textContent = trace.events.length + " events";
-  $("decision").textContent = scenarios[id][0];
-  $("decision").parentElement.classList.toggle("fault", id === "broken");
-  $("why").textContent = scenarios[id][1] + " The primary had " + trace.budgetMs + " ms to start.";
-  buildTimeline();
+  renderDetails();
   render(duration, false);
   harbor.load(trace);
 }
+
+function renderDetails() {
+  const id = trace.id;
+  $("rows").replaceChildren(...trace.events.map(e => {
+    const row = node("tr", "");
+    for (const value of [e.ms.toFixed(2), laneName(e.lane), describe(e)]) row.append(node("td", value));
+    return row;
+  }));
+  $("count").textContent = trace.events.length + tr(" events", " 条");
+  $("decision").textContent = tr(scenarios[id][0], scenariosCN[id][0]);
+  $("decision").parentElement.classList.toggle("fault", id === "broken");
+  $("why").textContent = tr(
+    scenarios[id][1] + " The primary had " + trace.budgetMs + " ms to start.",
+    scenariosCN[id][1] + "主节点的首字时限为 " + trace.budgetMs + " 毫秒。"
+  );
+  buildTimeline();
+}
+
+document.addEventListener("languagechange", () => {
+  renderDetails();
+  render(+scrub.value, false);
+  harbor.refresh();
+});
 
 for (const b of buttons) b.addEventListener("click", () => select(b.dataset.case));
 scrub.addEventListener("input", () => { stop(); render(+scrub.value); });

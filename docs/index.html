@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Model Ferry · Stream lab</title>
+  <title data-cn="Model Ferry · 流式请求实验室">Model Ferry · Stream lab</title>
   <meta name="description" content="Replay four Chat Completions streams from a local failover experiment. Inspect provider events and client output side by side.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23147e70' d='M2 15h28l-8 10H10zm7-3V6h13v6z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <script src="traces.js" defer></script>
   <script src="harbor.js" defer></script>
+  <script defer src="locale.js"></script>
   <script src="lab.js" defer></script>
 </head>
 <body>
@@ -21,17 +22,17 @@
       </svg>
       Model Ferry
     </div>
-    <nav><a href="#method">Run locally</a><a href="https://github.com/SenSMon3/model-ferry">GitHub <span aria-hidden="true">↗</span></a></nav>
+    <nav><a href="#method" data-cn="本地运行">Run locally</a><a href="https://github.com/SenSMon3/model-ferry">GitHub <span aria-hidden="true">↗</span></a><button type="button" id="language" lang="zh-CN">中文</button></nav>
   </div>
 </header>
 <main class="wrap">
   <section class="intro">
     <div>
-      <p class="eyebrow">Chat Completions / Stream lab</p>
-      <h1>When can a stream<br> switch providers?</h1>
-      <p>Model Ferry can retry a request until the first token. After that, a dropped connection ends the stream.</p>
+      <p class="eyebrow" data-cn="Chat Completions / 流式请求实验室">Chat Completions / Stream lab</p>
+      <h1><span data-cn="流式请求何时">When can a stream</span><br><span data-cn="能换供应商？"> switch providers?</span></h1>
+      <p data-cn="首个 token 发出前，网关可以换一家重试。开始输出后，断线就停。">Model Ferry can retry a request until the first token. After that, a dropped connection ends the stream.</p>
     </div>
-    <figure class="harbor" aria-label="Route preview">
+    <figure class="harbor" aria-label="Route preview" data-cn-label="路由预览">
       <svg class="map" viewBox="0 0 546 211" fill="none" stroke="#143843" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <defs>
           <g id="pier">
@@ -78,15 +79,15 @@
         </g>
         <g id="primaryPier">
           <use href="#pier" x="371" y="72"/>
-          <text x="416" y="49" class="port-name">Primary</text>
+          <text x="416" y="49" class="port-name" data-cn="主节点">Primary</text>
           <text x="416" y="70" id="primaryState" class="port-state">Waiting</text>
         </g>
         <g id="backupPier">
           <use href="#pier" x="371" y="169"/>
-          <text x="416" y="146" class="port-name">Backup</text>
+          <text x="416" y="146" class="port-name" data-cn="备用节点">Backup</text>
           <text x="416" y="167" id="backupState" class="port-state">Standby</text>
         </g>
-        <text x="47" y="157" class="port-name" text-anchor="middle">Client</text>
+        <text x="47" y="157" class="port-name" text-anchor="middle" data-cn="客户端">Client</text>
         <g id="boat" transform="translate(134 113)">
           <path d="M-62-10h23m-13-6h12m-31 13h35" stroke-width="1.8"/>
           <path d="M-33-11l6-12h51l6 9m-46-9v-11h27l5 11" fill="#fffbea"/>
@@ -112,24 +113,24 @@
   </section>
 
   <noscript>This interactive replay needs JavaScript. The full <a href="traces.js">event log</a> also works as plain text.</noscript>
-  <section aria-label="Stream replay" class="experiment">
-    <div class="choices" role="group" aria-label="Choose a recorded scenario">
-      <button data-case="slow" aria-pressed="true"><small>01</small>Late first token</button>
-      <button data-case="broken" aria-pressed="false"><small>02</small>Stream cut short</button>
-      <button data-case="invalid" aria-pressed="false"><small>03</small>Malformed frame</button>
-      <button data-case="steady" aria-pressed="false"><small>04</small>Healthy stream</button>
+  <section aria-label="Stream replay" data-cn-label="流式响应回放" class="experiment">
+    <div class="choices" role="group" aria-label="Choose a recorded scenario" data-cn-label="选择实验场景">
+      <button data-case="slow" aria-pressed="true"><small>01</small><span data-cn="首字超时">Late first token</span></button>
+      <button data-case="broken" aria-pressed="false"><small>02</small><span data-cn="中途断流">Stream cut short</span></button>
+      <button data-case="invalid" aria-pressed="false"><small>03</small><span data-cn="数据帧损坏">Malformed frame</span></button>
+      <button data-case="steady" aria-pressed="false"><small>04</small><span data-cn="正常返回">Healthy stream</span></button>
     </div>
     <div class="panel">
       <div class="chart">
         <div class="chart-title">
-          <h2>Request timeline</h2>
+          <h2 data-cn="请求时间线">Request timeline</h2>
           <output id="clock" for="scrub"></output>
         </div>
         <div id="lanes" aria-hidden="true"></div>
         <div class="controls">
           <button id="play">Replay</button>
-          <input type="range" id="scrub" aria-label="Replay position" min="0" step="0.01">
-          <button id="step" title="Next event" aria-label="Next event">
+          <input type="range" id="scrub" aria-label="Replay position" data-cn-label="回放进度" min="0" step="0.01">
+          <button id="step" title="Next event" data-cn-title="下一个事件" aria-label="Next event" data-cn-label="下一个事件">
             <svg width="17" height="16" viewBox="0 0 17 16" fill="currentColor" aria-hidden="true">
               <path d="M2 2v12l9-6zM12 2h2v12h-2z"/>
             </svg>
@@ -137,16 +138,16 @@
         </div>
         <p class="event" id="event"></p>
       </div>
-      <aside aria-label="Client response">
-        <p class="eyebrow">Client output</p>
+      <aside aria-label="Client response" data-cn-label="客户端收到的响应">
+        <p class="eyebrow" data-cn="客户端收到的内容">Client output</p>
         <div class="transcript">
           <p id="answer"></p>
           <code id="terminal"></code>
         </div>
         <dl>
-          <div><dt>Provider</dt><dd id="provider"></dd></div>
-          <div><dt>First text</dt><dd id="first"></dd></div>
-          <div><dt>Upstream calls</dt><dd id="attempts"></dd></div>
+          <div><dt data-cn="响应节点">Provider</dt><dd id="provider"></dd></div>
+          <div><dt data-cn="首字到达">First text</dt><dd id="first"></dd></div>
+          <div><dt data-cn="上游调用次数">Upstream calls</dt><dd id="attempts"></dd></div>
         </dl>
       </aside>
     </div>
@@ -155,28 +156,28 @@
     </div>
   </section>
   <details id="events">
-    <summary>Inspect the full event log <span id="count"></span></summary>
+    <summary><span data-cn="查看完整事件记录">Inspect the full event log</span> <span id="count"></span></summary>
     <table>
-      <thead><tr><th>Time (ms)</th><th>Source</th><th>Event</th></tr></thead>
+      <thead><tr><th data-cn="时间 (ms)">Time (ms)</th><th data-cn="来源">Source</th><th data-cn="事件">Event</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </details>
   <section id="method">
     <div>
-      <p class="eyebrow">Reproduce the experiment</p>
-      <h2>Run the same four requests.</h2>
-      <p>From the repository root, use Python 3.11 or newer in a fresh virtual environment. The lab starts three temporary servers on loopback.</p>
+      <p class="eyebrow" data-cn="复现实验">Reproduce the experiment</p>
+      <h2 data-cn="在本机重放这四次请求">Run the same four requests.</h2>
+      <p data-cn="在仓库根目录新建 Python 3.11 或更高版本的虚拟环境，运行这两条命令。实验会在本机临时启动三个服务。">From the repository root, use Python 3.11 or newer in a fresh virtual environment. The lab starts three temporary servers on loopback.</p>
     </div>
     <div>
       <pre><code>python -m pip install .
 python -m lab.replay</code></pre>
-      <p>These are recorded TCP timings from one machine. Two synthetic providers supply the text and token counts. No API key or model is needed.</p>
+      <p data-cn="时间来自同一台机器上的 TCP 实测。两台模拟服务返回预设文本和 token 用量。复现时无需模型或 API 密钥。">These are recorded TCP timings from one machine. Two synthetic providers supply the text and token counts. No API key or model is needed.</p>
     </div>
   </section>
 </main>
 <footer class="wrap bar">
   <span>Model Ferry</span>
-  <a href="https://github.com/SenSMon3/model-ferry/tree/main/lab">Experiment source ↗</a>
+  <a href="https://github.com/SenSMon3/model-ferry/tree/main/lab" data-cn="实验源码 ↗">Experiment source ↗</a>
 </footer>
 </body>
 </html>
