@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from .config import Settings, load_settings
 from .delivery import Delivery
 from .gateway import Gateway
+from .intake import BodyLimit, TooLarge
 from .protocol import ChatRequest, error
 from .tracing import RequestID
 
@@ -23,12 +24,17 @@ def create_app(
             yield
 
     app = FastAPI(title="Model Ferry", lifespan=lifespan)
+    app.add_middleware(BodyLimit)
     app.add_middleware(RequestID)
     app.state.settings = settings or load_settings()
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc: RequestValidationError):
         return error(400, "invalid_request", "Check model, messages and stream.")
+
+    @app.exception_handler(TooLarge)
+    async def oversized(request: Request, exc: TooLarge):
+        return error(413, "request_too_large", "The request body exceeds the byte limit.")
 
     @app.post("/v1/chat/completions")
     async def complete(body: ChatRequest, request: Request):
