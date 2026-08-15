@@ -1,6 +1,6 @@
 # One ticket, four local services
 
-[Run the example](../examples/refund_case.py)
+[简体中文](refund-case.zh-CN.md) · [Run the example](../examples/refund_case.py)
 
 A support worker can quote the right line from the wrong revision. Pause the worker after a ticket enters the queue, change the refund window from ten business days to three, then let it finish.
 
@@ -11,6 +11,10 @@ Run the [review tests](../tests/test_refund_case.py) without any services.
 ```sh
 python -m pytest -q tests/test_refund_case.py
 ```
+
+## Where each decision happens
+
+[The desk](https://github.com/SenSMon3/triage-desk) opens a ticket and suggests a route using local rules. [Source Window](https://github.com/SenSMon3/source-window) finds the original sentence with SQLite FTS5. The script submits the same job twice to the [Redis queue](https://github.com/SenSMon3/redis-inference-queue) with one idempotency key. A worker requests a draft through [Model Ferry](../README.md). Finally the script checks the quote against the active handbook and leaves the ticket open. It never sends email.
 
 ## Start the services
 

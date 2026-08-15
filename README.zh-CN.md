@@ -1,18 +1,29 @@
 # Model Ferry
 
-[English](README.md)
+兼容 OpenAI Chat Completions 的 Python 网关。几个模型服务可以共用同一个模型名，客户端只需配置一个地址。
 
-Model Ferry 把 Chat Completions 请求转给兼容 OpenAI 接口的模型服务。首个 token 发给客户端之前，可以换到备用服务。已经开始输出，再断线就报错，避免把两个模型的回答拼到一起。
+[English](README.md) · [回放四次请求](https://sensmon3.github.io/model-ferry/?lang=zh) · [配置说明](docs/operations.md)
+
+## 什么时候还能换模型？
+
+本地有两个模拟服务，都用来回答“哪个码头开放？”这个问题。主服务说 04，备用服务说 07。四次请求，客户端拿到的状态码都是 200。
+
+| 主服务的表现 | 客户端读到的内容 |
+| --- | --- |
+| 正常返回 | `Pier 04 is open.` |
+| 先发了角色信息，250 毫秒内没发正文 | `Pier 07 is open.`，来自备用服务 |
+| 发完 `Pier` 就断了 | `Pier`，随后报 `truncated_stream` |
+| 输出前发来了损坏的 JSON | `Pier 07 is open.`，来自备用服务 |
+
+[流处理代码](model_ferry/stream.py)会暂存只有角色信息的事件。读到正文、工具参数或结束标记后，网关就选定了上游。如果此时断线，客户端会收到错误，备用服务不会接着写。
 
 <p align="center">
   <a href="https://sensmon3.github.io/model-ferry/?lang=zh"><img src="docs/ferry.zh-CN.svg" width="504" alt="主节点在首字发出前超时，备用节点返回完整回答。"></a>
 </p>
 
-[回放四次请求](https://sensmon3.github.io/model-ferry/?lang=zh) · [网关配置](docs/operations.md)
+## 在本机复现
 
-## 不接模型，先跑一遍
-
-在仓库根目录创建并激活 Python 3.11 或更高版本的虚拟环境，然后运行下面三条命令。
+用 Python 3.11 或更新版本，在仓库根目录的虚拟环境里运行。
 
 ```sh
 python -m pip install ".[dev]"
@@ -20,9 +31,11 @@ python -m lab.replay
 python -m pytest -q
 ```
 
-实验会在本机的临时端口启动一个网关和两个模拟服务，分别测试正常响应、首字超时、中途断流和 JSON 格式错误。回放上的时间来自本机 HTTP 请求，回答和 token 用量用的是预设数据。
+[这段脚本](lab/replay.py)启动一个网关和两个模拟服务，只访问本机。回复和 token 数是预先写好的，耗时来自这次 HTTP 请求。用 `python -m lab.replay --write docs/traces.js` 更新[回放数据](docs/traces.js)，再打开 `docs/index.html`。
 
-要录制自己的时间线，运行 `python -m lab.replay --write docs/traces.js`，再打开 `docs/index.html`。拖动进度条能看到每一刻客户端收到了什么。
+## 接上真实模型之后
+
+工作进程暂停时，手册里的退款期限从 10 个工作日改成了 3 个。[用四个服务跑一张工单](docs/refund-case.zh-CN.md)，看看旧回复会在哪一步被拦住。
 
 ## 接入本地模型
 
@@ -50,5 +63,3 @@ python examples/chat.py --stream "Explain a circuit breaker in two sentences."
 - 按 `X-Request-ID` 搜索日志，可以看到每次上游尝试的耗时。上游报告用量时，日志才会有 token 数量。
 
 网关会转发工具调用和结构化输出参数，可用格式取决于上游模型。可以用这个 [JSON 分类示例](examples/classify.py)试一下。
-
-把工作进程暂停，改一下退款条款，再让它继续写回复。[在本机跑一张工单](docs/refund-case.md)，看看旧条款能不能过关。
