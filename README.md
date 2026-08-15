@@ -47,4 +47,4 @@ Without a config file, `python -m model_ferry` reads `FERRY_BASE_URL` and `FERRY
 
 The gateway forwards tool and structured-output options. The upstream determines which formats it supports. [Try JSON classification](examples/classify.py) with a compatible model.
 
-For a full request path, [run a refund ticket through four local services](docs/refund-case.md). Pause the worker, change the policy, then resume it to see a stale answer get caught.
+Try the [four-service example](docs/refund-case.md). Pause the worker and change the refund policy before the draft comes back.

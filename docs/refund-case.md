@@ -1,8 +1,16 @@
 # One ticket, four local services
 
-A customer asks when a refund will arrive. The old handbook says ten business days. The new one says three. An answer drafted against the wrong revision is a problem even if every HTTP request succeeds.
+[Run the example](../examples/refund_case.py)
 
-[refund_case.py](../examples/refund_case.py) creates one fictional ticket, queues a draft twice with the same idempotency key and checks the original quote against the active handbook after the worker finishes. It leaves the ticket open for a reviewer. Nothing is sent to a customer.
+A support worker can quote the right line from the wrong revision. Pause the worker after a ticket enters the queue, change the refund window from ten business days to three, then let it finish.
+
+The script checks the revision first. If the policy is still current, it checks the exact wording. A passing draft still needs review. No email goes out.
+
+Run the [review tests](../tests/test_refund_case.py) without any services.
+
+```sh
+python -m pytest -q tests/test_refund_case.py
+```
 
 ## Start the services
 

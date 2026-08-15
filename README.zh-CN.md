@@ -51,4 +51,4 @@ python examples/chat.py --stream "Explain a circuit breaker in two sentences."
 
 网关会转发工具调用和结构化输出参数，可用格式取决于上游模型。可以用这个 [JSON 分类示例](examples/classify.py)试一下。
 
-还有一条[退款工单的完整流程](docs/refund-case.md)，会串起四个本地服务。暂停工作进程，修改退款政策，再恢复执行，就能看到系统如何发现答案已经过时。
+把工作进程暂停，改一下退款条款，再让它继续写回复。[在本机跑一张工单](docs/refund-case.md)，看看旧条款能不能过关。
