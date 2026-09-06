@@ -63,3 +63,7 @@ python examples/chat.py --stream "Explain a circuit breaker in two sentences."
 - 按 `X-Request-ID` 搜索日志，可以看到每次上游尝试的耗时。上游报告用量时，日志才会有 token 数量。
 
 网关会转发工具调用和结构化输出参数，可用格式取决于上游模型。可以用这个 [JSON 分类示例](examples/classify.py)试一下。
+
+## 许可
+
+原创代码采用 [PolyForm Noncommercial 1.0.0](LICENSE.md)。协议允许范围以外的商用需另行授权。适用范围和署名见 [NOTICE](NOTICE)。

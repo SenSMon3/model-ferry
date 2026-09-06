@@ -61,3 +61,7 @@ Without a config file, `python -m model_ferry` reads `FERRY_BASE_URL` and `FERRY
 `GET /health` checks the process. `GET /v1/models` lists aliases. `GET /status` shows per-process concurrency and circuit state. Each upstream attempt writes a structured timing record keyed by `X-Request-ID`. Token counts appear only when the provider reports them.
 
 The gateway forwards tool and structured-output options. The upstream determines which formats it supports. [Try JSON classification](examples/classify.py) with a compatible model.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md) applies to the original code. Commercial use outside its terms requires separate permission. See [NOTICE](NOTICE) for scope and attribution.
