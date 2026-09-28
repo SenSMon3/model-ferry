@@ -1,0 +1,21 @@
+# Routes sharing an alias may receive the same prompt. Trust both endpoints first.
+[[routes]]
+name = "primary"
+alias = "local-chat"
+base_url = "http://127.0.0.1:11434/v1"
+model = "qwen3:8b"
+max_inflight = 2
+first_token_s = 15
+idle_s = 20
+response_s = 120
+failure_limit = 3
+cooldown_s = 30
+
+[[routes]]
+name = "backup"
+alias = "local-chat"
+base_url = "http://127.0.0.1:11435/v1"
+model = "llama3.2:3b"
+max_inflight = 1
+# Uncomment if the endpoint requires a bearer token.
+# api_key_env = "BACKUP_API_KEY"
