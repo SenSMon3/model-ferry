@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import httpx
 
 from .sse import events
-from .upstream import Failure, parse_object
+from .upstream import Failure, check_message, parse_object
 
 DONE = b"data: [DONE]\n\n"
 MAX_PRELUDE_BYTES = 128 * 1024
@@ -32,11 +32,7 @@ def has_output(data: dict) -> bool:
         finish = choice.get("finish_reason")
         if finish is not None and not isinstance(finish, str):
             raise Failure("invalid_response")
-        for field in ("content", "refusal", "reasoning_content", "thinking"):
-            if delta.get(field) is not None and not isinstance(delta[field], str):
-                raise Failure("invalid_response")
-        if delta.get("tool_calls") is not None and not isinstance(delta["tool_calls"], list):
-            raise Failure("invalid_response")
+        check_message(delta, partial=True)
         # Conservatively commit nonempty provider extensions, including tool arguments.
         if finish or any(value for key, value in delta.items() if key != "role"):
             selected = True
