@@ -17,6 +17,7 @@ A request names an alias. Matching routes are tried in file order, at most once 
 | `first_token_s` | 120 | Streaming budget for connect, headers, metadata and first output |
 | `idle_s` | 60 | Time to the next output or end marker after selection |
 | `response_s` | 240 | Complete JSON response budget per route |
+| `cleanup_s` | 2 | Additional seconds allowed to close an upstream response after an attempt |
 | `failure_limit` | 3 | Consecutive provider failures before opening the circuit |
 | `cooldown_s` | 30 | Open interval before one new request probes recovery |
 
@@ -29,7 +30,9 @@ Budgets apply per attempted route and can add up. The idle timer permits long ge
 - JSON mode validates the envelope and returns the logical model ID. Provider options such as `tools`, `response_format` and `stream_options` pass through. Your provider and application are responsible for enforcing schemas and validating tool arguments.
 - SSE mode buffers role-only packets. Text, a tool delta, a refusal, a nonempty extension or a finish reason commits the stream. A later failure emits one `data: {"error":...}` record and closes without `[DONE]`. Check the final marker even if the HTTP status was 200.
 - Before output, provider HTTP 408, 429 and 5xx, timeouts, connection errors and malformed results allow failover. Other statuses stop routing. Input rejections 400, 413, 415 and 422 keep their status. Configuration errors return 502.
-- When no route can accept work, the gateway returns 503 with `Retry-After`. A failed recovery probe reopens the circuit. Disconnects release capacity without counting as provider failures.
+- When no route can accept work, the gateway returns 503 with `Retry-After`. A failed recovery probe reopens the circuit.
+- An early client disconnect cancels upstream work without counting a provider failure. After the final write succeeds, the gateway waits for the upstream response to close. At `cleanup_s` it cancels the close and releases the route slot. Custom transports must honor cancellation.
+- A slow or failed close leaves the original routing decision intact. A delivered `[DONE]` stays final, and a successful recovery probe closes the circuit. If the provider returned HTTP 503 before delivery, the next route remains eligible after cleanup.
 
 Limits are 2 MiB for incoming JSON, 8 MiB for an upstream JSON response, and 1 MiB per SSE data event. The metadata prelude holds at most 32 events or 128 KiB. Chat Completions is the supported protocol. Native Ollama NDJSON and the Responses API use different envelopes.
 
@@ -39,7 +42,9 @@ The CLI binds to loopback and has no inbound authentication. Keep it private. A 
 
 `GET /health` only checks liveness. `GET /v1/models` lists configured aliases. `GET /status` shows worker-local capacity and breaker state. Each process has its own counters, connection pool and circuits. Restarting clears them.
 
-The CLI writes a JSON line per actual attempt to stderr. Timing starts when the attempt acquires a slot. `first_output_ms` measures upstream selection in stream mode. `elapsed_ms` includes delivery. Missing usage stays null. Request text, generated text, tokens used for authentication, model tags, URLs and raw exception strings are excluded. Choose neutral public route names. The CLI disables access logging. Review proxy logs separately.
+The CLI writes a JSON line per actual attempt to stderr. Timing starts when the attempt acquires a slot. `first_output_ms` measures upstream selection in stream mode. `elapsed_ms` includes delivery and cleanup. Missing usage stays null. `outcome` describes the attempt. A separate `cleanup_error` field records `timeout`, `failed` or `cancelled`, and is null when cleanup reported no error.
+
+Request text, generated text, tokens used for authentication, model tags, URLs and raw exception strings are excluded. Choose neutral public route names. The CLI disables access logging. Review proxy logs separately.
 
 ## Protocol references
 

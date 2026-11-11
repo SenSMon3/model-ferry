@@ -1,6 +1,5 @@
 import asyncio
 import os
-from contextlib import suppress
 
 import httpx
 from fastapi.responses import JSONResponse
@@ -56,6 +55,12 @@ class Gateway:
             headers = {"X-Ferry-Route": route.name, "X-Ferry-Attempts": str(attempt)}
             try:
                 await self.attempt(route, body, trace, out, headers)
+            except asyncio.CancelledError:
+                # A shutdown during cleanup cannot undo an already delivered answer.
+                if out.finished:
+                    trace.outcome = "ok"
+                    healthy = True
+                raise
             except Failure as exc:
                 trace.outcome = exc.code
                 healthy = False if exc.retry else None
@@ -123,5 +128,16 @@ class Gateway:
             raise Failure("connection_failed") from exc
         finally:
             if reply is not None:
-                with suppress(httpx.HTTPError):
-                    await reply.aclose()
+                # Keep cleanup outside the response budgets. A close failure must
+                # preserve both a successful final write and any original failure.
+                try:
+                    async with asyncio.timeout(route.cleanup_s):
+                        await reply.aclose()
+                except asyncio.CancelledError:
+                    trace.cleanup_error = "cancelled"
+                    raise
+                except (TimeoutError, httpx.TimeoutException):
+                    trace.cleanup_error = "timeout"
+                except Exception:  # noqa: BLE001 - Third-party transports may raise any error.
+                    # Never log the provider response when closing the stream.
+                    trace.cleanup_error = "failed"

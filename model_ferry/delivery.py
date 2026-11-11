@@ -23,12 +23,15 @@ class Output:
         self.receive = receive
         self._send = send
         self.started = False
+        self.finished = False
 
     async def send(self, message: Message) -> None:
         try:
             await self._send(message)
         except OSError as exc:
             raise Disconnected from exc
+        if message["type"] == "http.response.body" and not message.get("more_body", False):
+            self.finished = True
 
     async def respond(self, response: Response) -> None:
         self.started = True
@@ -74,12 +77,17 @@ class Delivery(Response):
             while (await receive())["type"] != "http.disconnect":
                 pass
 
-        worker = asyncio.create_task(self.run(Output(scope, receive, send)))
+        output = Output(scope, receive, send)
+        worker = asyncio.create_task(self.run(output))
         watcher = asyncio.create_task(disconnect())
         try:
             done, _ = await asyncio.wait((worker, watcher), return_when=asyncio.FIRST_COMPLETED)
-            for task in done:
-                task.result()
+            if watcher in done:
+                watcher.result()
+            # A server may report http.disconnect as soon as the final write succeeds.
+            # Let the worker close the upstream response and record the route outcome.
+            if worker in done or output.finished:
+                await worker
         except Disconnected:
             pass
         finally:

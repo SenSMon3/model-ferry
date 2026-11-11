@@ -20,6 +20,7 @@ class Attempt:
     stream: bool
     started: float = field(default_factory=time.monotonic)
     outcome: str = "cancelled"
+    cleanup_error: str | None = None
     first_output_ms: float | None = None
     tokens: dict[str, int] = field(default_factory=dict)
 
@@ -44,6 +45,7 @@ class Attempt:
                     "route": name,
                     "stream": self.stream,
                     "outcome": self.outcome,
+                    "cleanup_error": self.cleanup_error,
                     "elapsed_ms": self.elapsed(),
                     "first_output_ms": self.first_output_ms,
                     "usage": self.tokens or None,
