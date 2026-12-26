@@ -1,6 +1,8 @@
 # Model Ferry
 
-Model Ferry routes Chat Completions to OpenAI-compatible servers. If a provider stalls before the first token, it tries the next one. Once the first output reaches the client, a dropped stream ends with an error.
+[简体中文](README.zh-CN.md)
+
+Model Ferry routes Chat Completions to OpenAI-compatible servers. It can switch providers until the first token reaches the client. After that, a dropped connection ends the stream.
 
 <p align="center">
   <a href="https://sensmon3.github.io/model-ferry/"><img src="docs/ferry.svg" width="504" alt="The primary times out before the first token. The backup sends the full answer."></a>
