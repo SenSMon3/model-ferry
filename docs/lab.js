@@ -10,6 +10,10 @@ const scenarios = {
 const buttons = document.querySelectorAll("[data-case]");
 const scrub = $("scrub");
 let trace, duration, frame = 0;
+const harbor = createHarbor(() => {
+  stop();
+  render(+scrub.value, false);
+});
 
 function node(tag, text, className) {
   const el = document.createElement(tag);
@@ -52,9 +56,10 @@ function describe(e) {
   return e.kind === "token" ? "Text " + JSON.stringify(e.detail) : e.detail;
 }
 
-function render(ms) {
+function render(ms, sync = true) {
   const t = Math.min(duration, Math.max(ms, 0));
   scrub.value = t;
+  if (sync) harbor.scrub(t);
   const occurred = trace.events.filter(e => e.ms <= t);
   const last = occurred.at(-1);
   const received = occurred.filter(e => e.lane === "client");
@@ -95,7 +100,8 @@ function select(id) {
   $("decision").parentElement.classList.toggle("fault", id === "broken");
   $("why").textContent = scenarios[id][1] + " The primary had " + trace.budgetMs + " ms to start.";
   buildTimeline();
-  render(duration);
+  render(duration, false);
+  harbor.load(trace);
 }
 
 for (const b of buttons) b.addEventListener("click", () => select(b.dataset.case));

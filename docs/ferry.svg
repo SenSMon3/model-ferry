@@ -1,44 +1,120 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 172" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -6 558 222" fill="none" stroke="#143843" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="name description">
+  <title id="name">Model Ferry · Late first token</title>
+  <desc id="description">The first provider times out before sending any text. The backup sends the entire answer.</desc>
+  <style>
+    text { font-family: "Segoe UI", system-ui, sans-serif; fill: #16363e; font-weight: 650; font-size: 21px; stroke: none }
+    .port-state { font: bold 17px Consolas, monospace; fill: currentColor }
+    #primaryPier { color: #b74829; animation: primary 8.2s steps(1) infinite }
+    #backupPier { color: #08796a; animation: backup 8.2s steps(1) infinite }
+    #outbound { stroke: #b74829; animation: outgoing 8.2s steps(1) infinite }
+    #inbound, #diversion { stroke: #08796a; animation: incoming 8.2s steps(1) infinite }
+    #boat { animation: crossing 8.2s linear infinite }
+    #flock { animation: drift 4.1s ease-in-out infinite }
+    .before, .opening, .giving { opacity: 0 }
+    .before { animation: wait 8.2s steps(1) infinite }
+    .after { animation: fail 8.2s steps(1) infinite }
+    .opening { animation: open 8.2s steps(1) infinite }
+    .giving { animation: send 8.2s steps(1) infinite }
+    .complete { animation: done 8.2s steps(1) infinite }
+    @keyframes primary { 0% { color:#234d59 } 37% { color:#b74829 } }
+    @keyframes backup { 0% { color:#657b7b } 37% { color:#08796a } }
+    @keyframes outgoing { 0% { stroke:#234d59 } 37% { stroke:#b74829 } }
+    @keyframes incoming { 0% { stroke:#aac8bf } 37% { stroke:#08796a } }
+    @keyframes wait { 0% { opacity:1 } 37% { opacity:0 } }
+    @keyframes fail { 0% { opacity:0 } 37% { opacity:1 } }
+    @keyframes open { 0% { opacity:0 } 37% { opacity:1 } 56% { opacity:0 } }
+    @keyframes send { 0% { opacity:0 } 56% { opacity:1 } 82% { opacity:0 } }
+    @keyframes done { 0% { opacity:0 } 82% { opacity:1 } }
+    @keyframes drift { 50% { transform: translate(9px,-3px) } }
+    @keyframes crossing {
+      0%, 3% { transform: translate(138px,110px) }
+      9% { transform: translate(162px,104px) rotate(-1deg) }
+      20% { transform: translate(241px,82px) }
+      28%, 36.9% { transform: translate(286px,77px) }
+      37% { transform: translate(286px,77px) scaleX(-1) }
+      41% { transform: translate(267px,96px) scaleX(-1) }
+      46.4% { transform: translate(260px,121px) scaleX(-1) }
+      46.5% { transform: translate(260px,121px) }
+      52% { transform: translate(267px,145px) }
+      55.9% { transform: translate(286px,164px) }
+      56%, 59% { transform: translate(286px,164px) scaleX(-1) }
+      66% { transform: translate(236px,154px) rotate(1deg) scaleX(-1) }
+      75% { transform: translate(166px,129px) rotate(-1deg) scaleX(-1) }
+      82%, 99.9% { transform: translate(138px,117px) scaleX(-1) }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+  <rect x="-12" y="-6" width="558" height="222" rx="16" fill="#f8f8f1" stroke="none"/>
   <defs>
-    <path id="wave" d="M0 0q9 6 18 0t18 0 18 0 18 0"/>
-    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
-      <path d="M0 0V6" stroke="#123944" stroke-width="2"/>
-    </pattern>
-    <g id="buoy" stroke="#183a44" stroke-width="2" stroke-linejoin="round">
-      <path d="M-7 0l3-11h8L7 0z" fill="#f5a341"/>
-      <path d="M-11 0h22l-4 4H-7zM0-11v-7" fill="#183a44"/>
-      <circle cy="-19" r="2" fill="#fbf9ef"/>
+    <g id="pier">
+      <path d="M-28 0h57m-54 1v5m10-5v5m32-5v5m9-5v5" stroke-width="3"/>
+      <path d="M-14-25H9V-4h-23z" fill="#fefbf0"/>
+      <path d="M-14-25 0-36l14 11v21H-14z" fill="#fffbea"/>
+      <path d="M-19-23 0-38l19 15" stroke-width="4"/>
+      <path d="M-6-5v-14H6v14" fill="currentColor"/>
+      <path d="M-3-15h6m-6 5h6" stroke="#fffbea" stroke-width="1.6"/>
+      <path d="M-24-8v-7m48 7v-7" stroke-width="3"/>
+      <path d="M-29-6h58v6h-58z" fill="currentColor"/>
+      <path d="M-35 7h53m-7 5h23" stroke="#77afa6" stroke-width="1.4"/>
+      <circle cy="-26" r="2" stroke="none" fill="#143843"/>
+      <path d="M0-38v-14l15 4-15 4" fill="currentColor"/>
     </g>
+    <path id="ripples" d="M0 0q5 4 10 0t10 0 10 0 10 0"/>
+    <g id="gull"><path d="M-11-3Q-5-6 0 1Q4-6 10-4" stroke-width="2.4"/></g>
   </defs>
-  <circle cx="354" cy="69" r="53" fill="#f7be5e"/>
-  <g stroke="#96bfb5" stroke-width="1.2">
-    <path d="M3 121h480M22 130h460M66 141h394M125 151h262M184 161h115"/>
-    <use href="#wave" x="20" y="109"/><use href="#wave" x="102" y="115"/>
-    <use href="#wave" x="357" y="110"/><use href="#wave" x="415" y="103"/>
+  <circle cx="228" cy="47" r="37" fill="#f8be62" stroke="none"/>
+  <g stroke="#86b4ab" stroke-width="1.3">
+    <path d="M10 121h77m-68 6h45m-32 5h21m109-84h75m-48 6h68M297 85h109M306 182h109M151 188h108m-82 6h58M90 78h51"/>
+    <use href="#ripples" x="105" y="72"/><use href="#ripples" x="186" y="174"/>
+    <use href="#ripples" x="310" y="116"/><use href="#ripples" x="103" y="159"/>
+    <path d="M304 120h32m-204 39h18m53-119h59M72 184h28m13-4h19"/>
   </g>
-  <g stroke="#183a44" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M25 83c69-41 86 8 155 3M332 71Q418 45 451 83" stroke-width="1.6" stroke-dasharray="5 6"/>
-    <circle cx="25" cy="83" r="4" fill="#fbf9ef" stroke-width="2"/>
-    <circle cx="451" cy="83" r="4" fill="#fbf9ef" stroke-width="2"/>
-    <path d="M121 109h59M104 103h74M86 98h50" stroke-width="2"/>
-    <path d="M168 103l16-28h126l11 24M205 74V51h72l8 23" fill="#fbf9ef" stroke-width="3"/>
-    <path d="M183 75h129M199 51h81" stroke-width="4"/>
-    <path d="M206 61h70v7h-70z" fill="#183a44"/>
-    <path d="M225 60v9M244 60v9M261 60v9" stroke="#fbf9ef" stroke-width="4"/>
-    <path d="M217 49V19m0 12h-14m14-8 21 3-21 9" stroke-width="2.5" fill="#f5a341"/>
-    <path d="M192 72 181 52h12l9 20" fill="#1c8279" stroke-width="2.5"/>
-    <path d="M149 96h141l12-8h44l-33 35H177Z" fill="#117f72" stroke-width="3"/>
-    <path d="M161 109h145l27-7-20 21H177Z" fill="#183a44"/>
-    <path d="M176 117h120" stroke="#fbf9ef" stroke-width="1.5"/>
-    <path d="M188 82h30v13h-30zM224 82h30v13h-30z" fill="#e7b154" stroke-width="2"/>
-    <path d="M188 82h30v13h-30zM224 82h30v13h-30z" fill="url(#hatch)"/>
-    <path d="M264 96V82h29v11" stroke-width="2.5"/>
-    <circle cx="314" cy="97" r="3" fill="#fbf9ef"/>
-    <path d="M120 43q7-4 14 3 4-9 11-8M150 29q6-5 12 2 2-7 8-8M97 58q6-2 10 4 3-7 9-7" stroke-width="2.3"/>
+  <g id="flock">
+    <use href="#gull" transform="translate(106 38) rotate(-11)"/>
+    <use href="#gull" transform="translate(134 23) scale(.87) rotate(-6)"/>
+    <use href="#gull" transform="translate(151 39) scale(.64) rotate(8)"/>
   </g>
-  <use href="#buoy" x="59" y="120"/><use href="#buoy" x="422" y="130"/>
-  <g stroke="#157568" stroke-width="2.5" stroke-linecap="round">
-    <use href="#wave" x="146" y="124"/><use href="#wave" x="211" y="124"/>
-    <use href="#wave" x="277" y="124"/><path d="M138 136h42m13 0h55m14 0h33m16 0h20"/>
+  <g transform="translate(47 115)">
+    <path d="M-16 0l8-52H8l8 52Z" fill="#fffbeb"/>
+    <path d="M-10-39 8-47l2 11-22 10zm-4 25 25-12 2 12-27 11z" fill="#df6044" stroke="none"/>
+    <path d="M-12-52H12m-19 0v-12H7v12m-17-12L0-72l10 8Z" fill="#f7bd52" stroke-width="2.8"/>
+    <path d="M0-73v-4m0 29v4M-3 0v-10h6V0" stroke-width="2.6"/>
+    <path d="M-36 0l12-10 7 3 6-4L3-7l14-4L35 0Z" fill="#21525b"/>
+    <path d="M-36 0h74m-46-55h16" stroke-width="3"/>
+    <path d="M11-57 48-65v15Z" stroke="none" fill="#f7bf5b" opacity=".52"/>
+  </g>
+  <g stroke-dasharray="4 7" stroke-width="2.5">
+    <path id="outbound" d="M85 115C170 115 208 72 337 72"/>
+    <path id="diversion" d="M337 72C234 72 234 169 337 169"/>
+    <path id="inbound" d="M337 169C208 169 170 115 85 115"/>
+  </g>
+  <g id="primaryPier">
+    <use href="#pier" x="371" y="72"/>
+    <text x="416" y="49" class="port-name">Primary</text>
+    <text x="416" y="70" class="port-state before">Waiting</text>
+    <text x="416" y="70" class="port-state after">Timed out</text>
+  </g>
+  <g id="backupPier">
+    <use href="#pier" x="371" y="169"/>
+    <text x="416" y="146" class="port-name">Backup</text>
+    <text x="416" y="167" class="port-state before">Standby</text>
+    <text x="416" y="167" class="port-state opening">Waiting</text>
+    <text x="416" y="167" class="port-state giving">Streaming</text>
+    <text x="416" y="167" class="port-state complete">Done</text>
+  </g>
+  <text x="47" y="157" class="port-name" text-anchor="middle">Client</text>
+  <g id="boat" transform="translate(138 110) scale(-1 1)">
+    <path d="M-62-10h23m-13-6h12m-31 13h35" stroke-width="1.8"/>
+    <path d="M-33-11l6-12h51l6 9m-46-9v-11h27l5 11" fill="#fffbea"/>
+    <path d="M-18-34h31m-27 6H9" stroke-width="3"/>
+    <path d="M-7-28h1m7 0h1" stroke="#fffbea" stroke-width="4" stroke-linecap="butt"/>
+    <path d="M-10-35v-13l11 3-11 4" fill="#f49a39"/>
+    <path d="M-21-23l-5-9h-5l4 9" fill="#178375"/>
+    <path d="M-25-12v-8h12v8m4 0v-8H3v8m4 0v-8h12v8" fill="#f4b454"/>
+    <path d="M-42-13h64l4-4h19L30 0h-59Z" fill="#158a7a"/>
+    <path d="M-35-6h58l15-4L30 0h-59Z" fill="#143843"/>
+    <path d="M-27-4h45" stroke="#fffbea" stroke-width="1.1"/>
+    <circle cx="31" cy="-13" r="1.5" stroke="none" fill="#fffbea"/>
+    <path d="M-52 1q6 4 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0m-80 6h39m9 0h13" stroke="#148071" stroke-width="2"/>
   </g>
 </svg>
