@@ -70,11 +70,11 @@
 <main class="wrap">
   <section class="intro">
     <div>
-      <p class="eyebrow" data-cn="Chat Completions / 流式请求实验室">Chat Completions / Stream lab</p>
-      <h1><span data-cn="流式请求何时">When can a stream</span><br><span data-cn="能换供应商？"> switch providers?</span></h1>
-      <p data-cn="首个 token 发出前，网关可以换一家重试。开始输出后，断线就停。">Model Ferry can retry a request until the first token. After that, a dropped connection ends the stream.</p>
+      <p class="eyebrow" data-cn="Chat Completions / 流式响应回放">Chat Completions / Stream replay</p>
+      <h1><span data-cn="流式请求何时">When can a stream</span><br><span data-cn="能切换节点？"> switch providers?</span></h1>
+      <p data-cn="主节点在首字前超时，或刚发完“Pier”就断开。试试这两种情况，看看客户端收到什么。">Try a timeout before the first word, then a disconnect just after “Pier”. See what reaches the client.</p>
     </div>
-    <figure class="harbor" aria-label="Route preview" data-cn-label="路由预览">
+    <figure class="harbor" aria-label="Request route" data-cn-label="请求路线">
       <svg class="map" viewBox="0 0 546 211" fill="none" stroke="#143843" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <defs>
           <g id="pier">
@@ -112,12 +112,12 @@
           <path d="M0-73v-4m0 29v4M-3 0v-10h6V0" stroke-width="2.6"/>
           <path d="M-36 0l12-10 7 3 6-4L3-7l14-4L35 0Z" fill="#21525b"/>
           <path d="M-36 0h74m-46-55h16" stroke-width="3"/>
-          <path d="M11-57 48-65v15Z" stroke="none" fill="#f7bf5b" opacity=".52"/>
+          <path id="beam" d="M11-57 48-65v15Z" stroke="none" fill="#f7bf5b" opacity=".52"/>
         </g>
         <g stroke-dasharray="4 7" stroke-width="2.5">
-          <path id="outbound" d="M85 115C170 115 208 72 337 72"/>
-          <path id="diversion" d="M337 72C234 72 234 169 337 169"/>
-          <path id="inbound" d="M337 169C208 169 170 115 85 115"/>
+          <path id="outbound" d="M85 115H135C191 115 218 72 290 72H337"/>
+          <path id="diversion" d="M337 72H290C213 72 213 169 290 169H337"/>
+          <path id="inbound" d="M337 169H290C215 169 191 115 135 115H85"/>
         </g>
         <g id="primaryPier">
           <use href="#pier" x="371" y="72"/>
@@ -131,7 +131,7 @@
         </g>
         <text x="47" y="157" class="port-name" text-anchor="middle" data-cn="客户端">Client</text>
         <g id="boat" transform="translate(134 113)">
-          <path d="M-62-10h23m-13-6h12m-31 13h35" stroke-width="1.8"/>
+          <path id="wake" d="M-62-10h23m-13-6h12m-31 13h35" stroke-width="1.8"/>
           <path d="M-33-11l6-12h51l6 9m-46-9v-11h27l5 11" fill="#fffbea"/>
           <path d="M-18-34h31m-27 6H9" stroke-width="3"/>
           <path d="M-7-28h1m7 0h1" stroke="#fffbea" stroke-width="4" stroke-linecap="butt"/>
@@ -144,12 +144,17 @@
           <circle cx="31" cy="-13" r="1.5" stroke="none" fill="#fffbea"/>
           <path d="M-52 1q6 4 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0m-80 6h39m9 0h13" stroke="#148071" stroke-width="2"/>
         </g>
+        <g id="breakMark" transform="translate(230 96)" visibility="hidden" stroke="#a64022">
+          <circle r="10" fill="#fff4eb"/>
+          <path d="M-3.7-3.7l7.4 7.4m0-7.4-7.4 7.4" stroke-width="2.6"/>
+        </g>
       </svg>
       <figcaption>
-        <button type="button" id="preview" aria-label="Pause route preview">
-          <svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path id="previewGlyph" d="M3 2h3v10H3zm5 0h3v10H8z"/></svg>
+        <button type="button" id="preview" aria-label="Play recording" data-cn-label="播放回放" aria-controls="scrub">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path id="previewGlyph" d="M3 1l10 6-10 6Z"/></svg>
+          <span id="source"></span>
         </button>
-        <span id="source">Preview</span><span id="caption">Waiting for the first token</span>
+        <span id="caption"></span>
       </figcaption>
     </figure>
   </section>
@@ -157,31 +162,53 @@
   <noscript>This interactive replay needs JavaScript. The full <a href="traces.js">event log</a> also works as plain text.</noscript>
   <section aria-label="Stream replay" data-cn-label="流式响应回放" class="experiment">
     <div class="choices" role="group" aria-label="Choose a recorded scenario" data-cn-label="选择实验场景">
-      <button data-case="slow" aria-pressed="true"><small>01</small><span data-cn="首字超时">Late first token</span></button>
-      <button data-case="broken" aria-pressed="false"><small>02</small><span data-cn="中途断流">Stream cut short</span></button>
-      <button data-case="invalid" aria-pressed="false"><small>03</small><span data-cn="数据帧损坏">Malformed frame</span></button>
-      <button data-case="steady" aria-pressed="false"><small>04</small><span data-cn="正常返回">Healthy stream</span></button>
+      <button data-case="slow" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8.5"/><path d="M12 8v5l4 2M9 2h6m3 5 2-2"/></svg>
+        <span><strong data-cn="首字之前">Before first text</strong><small data-cn="主节点超时">Primary times out</small></span>
+      </button>
+      <button data-case="broken" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6V2m6 4V2M5 6h14v3M5 6v6l5-2 3 4 6-3v2c0 3-3 5-7 5m0 0v4m-4-5-3-2"/></svg>
+        <span><strong data-cn="收到“Pier”后">After “Pier”</strong><small data-cn="主节点断流">Primary disconnects</small></span>
+      </button>
+      <button data-case="invalid" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3Q5 3 5 6v3q0 3-3 3 3 0 3 3v3q0 3 3 3M16 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3M12 8v5m0 3v.2"/></svg>
+        <span><strong data-cn="数据帧损坏">Bad frame</strong><small data-cn="收到无效 JSON">Invalid JSON</small></span>
+      </button>
+      <button data-case="steady" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7.5 12 3 3 6-6"/></svg>
+        <span><strong data-cn="正常返回">Healthy stream</strong><small data-cn="主节点完整回答">No interruption</small></span>
+      </button>
     </div>
     <div class="panel">
       <div class="chart">
         <div class="chart-title">
           <h2 data-cn="请求时间线">Request timeline</h2>
-          <output id="clock" for="scrub"></output>
+          <output id="clock" for="scrub" aria-live="off"></output>
         </div>
         <div id="lanes" aria-hidden="true"></div>
         <div class="controls">
-          <button id="play">Replay</button>
-          <input type="range" id="scrub" aria-label="Replay position" data-cn-label="回放进度" min="0" step="0.01">
+          <button id="play" aria-controls="scrub">Replay</button>
+          <input type="range" id="scrub" aria-label="Replay position" data-cn-label="回放进度" min="0" step="0.01" aria-describedby="replayHelp">
+          <button id="previous" title="Previous event" data-cn-title="上一个事件" aria-label="Previous event" data-cn-label="上一个事件">
+            <svg width="17" height="16" viewBox="0 0 17 16" fill="currentColor" aria-hidden="true"><path d="M15 2v12l-9-6zM5 2H3v12h2z"/></svg>
+          </button>
           <button id="step" title="Next event" data-cn-title="下一个事件" aria-label="Next event" data-cn-label="下一个事件">
             <svg width="17" height="16" viewBox="0 0 17 16" fill="currentColor" aria-hidden="true">
               <path d="M2 2v12l9-6zM12 2h2v12h-2z"/>
             </svg>
           </button>
         </div>
-        <p class="event" id="event"></p>
+        <div class="event-line">
+          <p class="event" id="event"></p>
+          <button id="inspect" aria-controls="scrub"></button>
+        </div>
+        <p id="replayHelp" class="sr-only" data-cn="用左右方向键逐条查看事件，用空格键暂停或播放。">Use the left and right arrow keys to step through events and Space to pause or play.</p>
       </div>
       <aside aria-label="Client response" data-cn-label="客户端收到的响应">
-        <p class="eyebrow" data-cn="客户端收到的内容">Client output</p>
+        <div class="receipt-head">
+          <p class="eyebrow" data-cn="客户端收到的内容">Client output</p>
+          <span id="http"></span>
+        </div>
         <div class="transcript">
           <p id="answer"></p>
           <code id="terminal"></code>
@@ -193,8 +220,9 @@
         </dl>
       </aside>
     </div>
-    <div class="decision" aria-live="polite">
-      <h2 id="decision"></h2><p id="why"></p>
+    <div class="decision">
+      <div role="status" aria-live="polite" aria-atomic="true"><h2 id="decision"></h2><p id="why"></p></div>
+      <button id="compare"><span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
     </div>
   </section>
   <details id="events">
@@ -213,7 +241,7 @@
     <div>
       <pre><code>python -m pip install .
 python -m lab.replay</code></pre>
-      <p data-cn="时间来自同一台机器上的 TCP 实测。两台模拟服务返回预设文本和 token 用量。复现时无需模型或 API 密钥。">These are recorded TCP timings from one machine. Two synthetic providers supply the text and token counts. No API key or model is needed.</p>
+      <p data-cn="时间戳来自同一台机器上的 TCP 实测。回放放慢了短暂的切换过程。两台模拟服务提供预设文本和 token 用量，无需模型或密钥。">Timestamps come from a single machine over TCP. Playback slows down short handoffs. Two local stubs supply the text and token counts. No model or API key is needed.</p>
     </div>
   </section>
 </main>

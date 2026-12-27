@@ -88,18 +88,30 @@ class Gateway:
         self, route: Route, body: ChatRequest, trace: Attempt, out: Output, headers: dict[str, str]
     ) -> None:
         reply = None
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + (route.first_token_s if body.stream else route.response_s)
+
+        def check_deadline() -> None:
+            # A buffered read can finish without giving the timeout callback a turn.
+            if loop.time() >= deadline:
+                raise TimeoutError
+
         try:
-            async with asyncio.timeout(route.first_token_s if body.stream else route.response_s):
+            async with asyncio.timeout_at(deadline):
                 reply = await self.client.send(
                     self.request(route, body, trace.request_id), stream=True
                 )
+                # Honor explicit provider rejections before deciding whether a retry is safe.
                 check_status(reply)
+                check_deadline()
                 if body.stream:
-                    source = packets(reply, route.alias)
+                    source = packets(reply, route.alias, check_deadline=check_deadline)
                     prefix = await prelude(source)
+                    check_deadline()
                     trace.first_output_ms = trace.elapsed()
                 else:
                     data = await completion(reply, route.alias)
+                    check_deadline()
                     trace.usage(data.get("usage"))
             if not body.stream:
                 return await out.respond(JSONResponse(data, headers=headers))
@@ -107,12 +119,12 @@ class Gateway:
             for packet in prefix:
                 trace.usage(packet.usage)
                 await out.write(packet.wire)
-            loop = asyncio.get_running_loop()
             deadline = loop.time() + route.idle_s
             while True:
                 # Role-only packets and keep-alives cannot extend an idle stream.
                 async with asyncio.timeout_at(deadline):
                     packet = await anext(source)
+                    check_deadline()
                 trace.usage(packet.usage)
                 sending = loop.time()
                 await out.write(packet.wire, final=packet.wire == DONE)

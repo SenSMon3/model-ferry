@@ -93,23 +93,193 @@ def test_idle_timeout_after_output_does_not_retry():
         assert source.closed
 
 
-def test_role_noise_does_not_keep_an_idle_stream_open():
-    class Noisy(Delayed):
-        async def __aiter__(self):
-            yield TEXT
-            for _ in range(10):
-                # Stay above the Windows event loop timer resolution.
-                await asyncio.sleep(0.03)
-                yield ROLE
-            yield DONE
+class Buffered(httpx.AsyncByteStream):
+    """Advance this event loop's clock without yielding control to its timer callbacks."""
 
-    source = Noisy(TEXT)
-    route = PRIMARY.model_copy(update={"idle_s": 0.07})
-    with gateway(lambda _: delayed(source), route) as client:
+    def __init__(self, *frames):
+        self.frames = frames
+        self.clock = pytest.MonkeyPatch()
+        self.read = 0
+        self.closed = False
+
+    async def __aiter__(self):
+        loop = asyncio.get_running_loop()
+        self.now = loop.time()
+        self.clock.setattr(loop, "time", lambda: self.now)
+        for delay, data in self.frames:
+            self.now += delay
+            self.read += 1
+            yield data
+
+    async def aclose(self):
+        self.clock.undo()
+        self.closed = True
+
+
+@pytest.mark.parametrize("noise", [ROLE, USAGE, b": keep-alive\n\n"], ids=["role", "usage", "ping"])
+def test_role_noise_does_not_keep_an_idle_stream_open(noise):
+    # Each gap fits the budget, but the second noise frame arrives after it.
+    source = Buffered((0, TEXT), (3, noise), (3, noise), (0, DONE))
+    route = PRIMARY.model_copy(update={"idle_s": 5})
+    with gateway(lambda _: delayed(source), route, BACKUP) as client:
         reply = client.post(PATH, json=ASK)
+        assert reply.headers["x-ferry-attempts"] == "1"
+        assert b'"content":"A"' in reply.content
+        assert b"upstream_timeout" in reply.content
+        assert DONE not in reply.content
+        assert source.read == 3
+        assert source.closed
+
+
+@pytest.mark.parametrize("last", [TEXT, DONE], ids=["output", "done"])
+def test_buffered_data_at_the_deadline_cannot_revive_a_stream(last):
+    source = Buffered((0, TEXT), (5, last), (0, DONE))
+    route = PRIMARY.model_copy(update={"idle_s": 5})
+    with gateway(lambda _: delayed(source), route, BACKUP) as client:
+        reply = client.post(PATH, json=ASK)
+        assert reply.content.count(b'"content":"A"') == 1
         assert b"upstream_timeout" in reply.content
         assert DONE not in reply.content
         assert source.closed
+
+
+def test_actual_output_renews_the_idle_budget():
+    source = Buffered((0, TEXT), (3, TEXT), (3, DONE))
+    route = PRIMARY.model_copy(update={"idle_s": 5})
+    with gateway(lambda _: delayed(source), route) as client:
+        reply = client.post(PATH, json=ASK)
+        assert reply.content.count(b'"content":"A"') == 2
+        assert reply.content.endswith(DONE)
+        assert source.closed
+
+
+def test_buffered_packet_cannot_cross_the_deadline_during_decoding(monkeypatch):
+    from model_ferry import stream as parser
+
+    source = Buffered((0, TEXT + STOP + DONE))
+    original = parser.parse_object
+
+    def decode(raw):
+        data = original(raw)
+        if data["choices"][0]["finish_reason"]:
+            source.now += 6
+        return data
+
+    monkeypatch.setattr(parser, "parse_object", decode)
+    route = PRIMARY.model_copy(update={"idle_s": 5})
+    with gateway(lambda _: delayed(source), route) as client:
+        reply = client.post(PATH, json=ASK)
+        assert b'"content":"A"' in reply.content
+        assert b"upstream_timeout" in reply.content
+        assert b'"stop"' not in reply.content and DONE not in reply.content
+        assert source.closed
+
+
+def test_sending_metadata_to_a_slow_client_does_not_charge_the_idle_budget(monkeypatch):
+    from model_ferry.delivery import Output
+
+    source = Buffered((0, TEXT), (2, ROLE), (2, DONE))
+    original = Output.write
+
+    async def write(self, data, *, final=False):
+        if b'"role":"assistant"' in data:
+            source.now += 10
+        await original(self, data, final=final)
+
+    monkeypatch.setattr(Output, "write", write)
+    route = PRIMARY.model_copy(update={"idle_s": 5})
+    with gateway(lambda _: delayed(source), route) as client:
+        reply = client.post(PATH, json=ASK)
+        assert b'"role":"assistant"' in reply.content
+        assert reply.content.endswith(DONE)
+        assert source.closed
+
+
+def advance_past_budget(monkeypatch):
+    loop = asyncio.get_running_loop()
+    clock = loop.time
+    monkeypatch.setattr(loop, "time", lambda: clock() + 6)
+
+
+@pytest.mark.parametrize("backup", [False, True])
+def test_buffered_json_past_the_response_budget_is_never_published(monkeypatch, caplog, backup):
+    from model_ferry.tracing import LOG
+
+    class LateBody(Delayed):
+        async def __aiter__(self):
+            advance_past_budget(monkeypatch)
+            yield self.prefix
+
+    source = LateBody(
+        b'{"choices":[{"message":{"content":"private answer"}}],"usage":{"total_tokens":99}}'
+    )
+    route = PRIMARY.model_copy(update={"response_s": 5})
+
+    def provider(request):
+        if request.url.host == "a":
+            return httpx.Response(200, stream=source)
+        assert source.closed
+        return httpx.Response(200, json={"choices": [{"message": {"content": "fallback"}}]})
+
+    caplog.set_level("INFO", logger=LOG.name)
+    routes = (route, BACKUP) if backup else (route,)
+    with gateway(provider, *routes) as client:
+        reply = client.post(PATH, json=BODY)
+        assert source.closed
+        assert b"private answer" not in reply.content and "private answer" not in caplog.text
+        if backup:
+            assert reply.headers["x-ferry-route"] == "backup"
+            assert reply.json()["choices"][0]["message"]["content"] == "fallback"
+        else:
+            assert reply.status_code == 504
+            assert reply.json()["error"]["code"] == "upstream_timeout"
+    attempts = [json.loads(r.getMessage()) for r in caplog.records if r.name == LOG.name]
+    assert attempts[0]["outcome"] == "upstream_timeout" and attempts[0]["usage"] is None
+
+
+@pytest.mark.parametrize(
+    ("status", "expected", "code"),
+    [
+        (200, 504, "upstream_timeout"),
+        (400, 400, "request_rejected"),
+        (401, 502, "upstream_configuration"),
+    ],
+)
+def test_late_headers_keep_known_rejections_and_never_read_the_body(
+    monkeypatch, status, expected, code
+):
+    source = Buffered((0, b"private body"))
+    route = PRIMARY.model_copy(update={"response_s": 5})
+
+    def provider(request):
+        assert request.url.host == "a"
+        advance_past_budget(monkeypatch)
+        return httpx.Response(status, stream=source)
+
+    routes = (route,) if status == 200 else (route, BACKUP)
+    with gateway(provider, *routes) as client:
+        reply = client.post(PATH, json=BODY)
+        assert reply.status_code == expected
+        assert reply.json()["error"]["code"] == code
+        assert b"private body" not in reply.content
+        assert source.read == 0 and source.closed
+
+
+def test_late_first_output_after_buffered_noise_can_still_fail_over():
+    source = Buffered((0, ROLE), (3, ROLE), (3, TEXT), (0, DONE))
+    route = PRIMARY.model_copy(update={"first_token_s": 5})
+
+    def provider(request):
+        if request.url.host == "a":
+            return delayed(source)
+        assert source.closed
+        return stream(TEXT, STOP, DONE)
+
+    with gateway(provider, route, BACKUP) as client:
+        reply = client.post(PATH, json=ASK)
+        assert reply.headers["x-ferry-route"] == "backup"
+        assert b"assistant" not in reply.content
+        assert reply.content.endswith(DONE)
 
 
 @pytest.mark.parametrize("committed", [True, False])

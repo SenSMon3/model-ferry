@@ -1,0 +1,203 @@
+{
+  "recorded": "2026-12-26T12:18:49+00:00",
+  "model": "qwen2.5:0.5b",
+  "routing": "local rules",
+  "retrieval": "SQLite FTS5",
+  "input": "How long do refunds take to reach the original payment method?",
+  "commits": {
+    "model-ferry": "e2dfe1936888a12f5174558a99e6b04648a063a1",
+    "redis-inference-queue": "68b2438bbddbb675c0358667426c0165741d4536",
+    "triage-desk": "636ee8533166b77482da160daf4c188cb3ec03a9",
+    "source-window": "e3544f23736bbd7621d7329337cf7c9217e11ee9"
+  },
+  "cases": [
+    {
+      "ticket": 1,
+      "job": "b4c37d58-3b51-40e5-bd1f-b7fd523afd02",
+      "routeStatus": "SUGGESTED",
+      "source": {
+        "revision": "5d716277366339b59120",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within ten business days."
+      },
+      "draft": "Refunds are processed within ten business days.",
+      "current": {
+        "revision": "0658c7dcaceba64d3e77",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within three business days."
+      },
+      "sourceCheck": "changed",
+      "verbatim": false,
+      "decision": "refresh_source",
+      "gateway": {
+        "attempt": 1,
+        "route": "ollama",
+        "outcome": "ok",
+        "elapsed_ms": 1961.15
+      },
+      "events": [
+        {
+          "event": "quoted",
+          "ms": 10.3,
+          "revision": "5d716277366339b59120",
+          "quote": "Refunds reach the original payment method within ten business days."
+        },
+        {
+          "event": "ticket_opened",
+          "ms": 147.8,
+          "id": 1
+        },
+        {
+          "event": "routing_suggested",
+          "ms": 170.0,
+          "status": "SUGGESTED"
+        },
+        {
+          "event": "job_queued",
+          "ms": 173.6,
+          "http": 202,
+          "id": "b4c37d58-3b51-40e5-bd1f-b7fd523afd02"
+        },
+        {
+          "event": "job_reused",
+          "ms": 175.8,
+          "http": 200,
+          "id": "b4c37d58-3b51-40e5-bd1f-b7fd523afd02"
+        },
+        {
+          "event": "worker_not_started",
+          "ms": 177.0,
+          "ready": 1
+        },
+        {
+          "event": "policy_updated",
+          "ms": 303.8,
+          "revision": "0658c7dcaceba64d3e77"
+        },
+        {
+          "event": "worker_launched",
+          "ms": 347.5
+        },
+        {
+          "event": "citation_checked",
+          "ms": 2580.7,
+          "target": "0658c7dcaceba64d3e77",
+          "status": "changed"
+        },
+        {
+          "event": "decision",
+          "ms": 2589.2,
+          "decision": "refresh_source"
+        }
+      ],
+      "queue": [
+        {
+          "type": "submitted",
+          "attempt": 0,
+          "msAfterSubmission": 0
+        },
+        {
+          "type": "started",
+          "attempt": 1,
+          "msAfterSubmission": 416
+        },
+        {
+          "type": "succeeded",
+          "attempt": 1,
+          "msAfterSubmission": 2400
+        }
+      ]
+    },
+    {
+      "ticket": 2,
+      "job": "a4c6907b-4c06-400d-b1e2-6ceebc9d4a69",
+      "routeStatus": "SUGGESTED",
+      "source": {
+        "revision": "0658c7dcaceba64d3e77",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within three business days."
+      },
+      "draft": "Refunds for transactions with the original payment method reach within three business days.",
+      "current": {
+        "revision": "0658c7dcaceba64d3e77",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within three business days."
+      },
+      "sourceCheck": "unchanged",
+      "verbatim": false,
+      "decision": "rewrite",
+      "gateway": {
+        "attempt": 1,
+        "route": "ollama",
+        "outcome": "ok",
+        "elapsed_ms": 58.68
+      },
+      "events": [
+        {
+          "event": "quoted",
+          "ms": 8.2,
+          "revision": "0658c7dcaceba64d3e77",
+          "quote": "Refunds reach the original payment method within three business days."
+        },
+        {
+          "event": "ticket_opened",
+          "ms": 11.5,
+          "id": 2
+        },
+        {
+          "event": "routing_suggested",
+          "ms": 15.0,
+          "status": "SUGGESTED"
+        },
+        {
+          "event": "job_queued",
+          "ms": 16.9,
+          "http": 202,
+          "id": "a4c6907b-4c06-400d-b1e2-6ceebc9d4a69"
+        },
+        {
+          "event": "job_reused",
+          "ms": 18.3,
+          "http": 200,
+          "id": "a4c6907b-4c06-400d-b1e2-6ceebc9d4a69"
+        },
+        {
+          "event": "citation_checked",
+          "ms": 225.2,
+          "target": "0658c7dcaceba64d3e77",
+          "status": "unchanged"
+        },
+        {
+          "event": "decision",
+          "ms": 234.4,
+          "decision": "rewrite"
+        }
+      ],
+      "queue": [
+        {
+          "type": "submitted",
+          "attempt": 0,
+          "msAfterSubmission": 0
+        },
+        {
+          "type": "started",
+          "attempt": 1,
+          "msAfterSubmission": 125
+        },
+        {
+          "type": "succeeded",
+          "attempt": 1,
+          "msAfterSubmission": 186
+        }
+      ]
+    }
+  ]
+}

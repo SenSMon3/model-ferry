@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "provider": "scripted",
+  "question": "How long do refunds take to reach the original payment method?",
+  "cases": [
+    {
+      "id": "stale",
+      "route_status": "SUGGESTED",
+      "source": {
+        "revision": "5d716277366339b59120",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within ten business days."
+      },
+      "active": {
+        "revision": "0658c7dcaceba64d3e77",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within three business days."
+      },
+      "draft": "Refunds reach the original payment method within ten business days.",
+      "source_check": "changed",
+      "verbatim": true,
+      "submissions": 2,
+      "jobs": 1,
+      "decision": "refresh_source",
+      "provider_calls": 1
+    },
+    {
+      "id": "paraphrase",
+      "route_status": "SUGGESTED",
+      "source": {
+        "revision": "0658c7dcaceba64d3e77",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within three business days."
+      },
+      "active": {
+        "revision": "0658c7dcaceba64d3e77",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within three business days."
+      },
+      "draft": "The refund will reach your original payment method in three business days.",
+      "source_check": "unchanged",
+      "verbatim": false,
+      "submissions": 2,
+      "jobs": 1,
+      "decision": "rewrite",
+      "provider_calls": 1
+    },
+    {
+      "id": "verbatim",
+      "route_status": "SUGGESTED",
+      "source": {
+        "revision": "0658c7dcaceba64d3e77",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within three business days."
+      },
+      "active": {
+        "revision": "0658c7dcaceba64d3e77",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within three business days."
+      },
+      "draft": "Refunds reach the original payment method within three business days.",
+      "source_check": "unchanged",
+      "verbatim": true,
+      "submissions": 2,
+      "jobs": 1,
+      "decision": "ready_for_review",
+      "provider_calls": 1
+    },
+    {
+      "id": "both",
+      "route_status": "SUGGESTED",
+      "source": {
+        "revision": "5d716277366339b59120",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within ten business days."
+      },
+      "active": {
+        "revision": "0658c7dcaceba64d3e77",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within three business days."
+      },
+      "draft": "The refund will reach your original payment method in ten business days.",
+      "source_check": "changed",
+      "verbatim": false,
+      "submissions": 2,
+      "jobs": 1,
+      "decision": "refresh_source",
+      "provider_calls": 1
+    },
+    {
+      "id": "steady_ten",
+      "route_status": "SUGGESTED",
+      "source": {
+        "revision": "5d716277366339b59120",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within ten business days."
+      },
+      "active": {
+        "revision": "5d716277366339b59120",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within ten business days."
+      },
+      "draft": "Refunds reach the original payment method within ten business days.",
+      "source_check": "unchanged",
+      "verbatim": true,
+      "submissions": 2,
+      "jobs": 1,
+      "decision": "ready_for_review",
+      "provider_calls": 1
+    },
+    {
+      "id": "paraphrase_ten",
+      "route_status": "SUGGESTED",
+      "source": {
+        "revision": "5d716277366339b59120",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within ten business days."
+      },
+      "active": {
+        "revision": "5d716277366339b59120",
+        "path": "returns.md",
+        "start": 4,
+        "end": 4,
+        "quote": "Refunds reach the original payment method within ten business days."
+      },
+      "draft": "The refund will reach your original payment method in ten business days.",
+      "source_check": "unchanged",
+      "verbatim": false,
+      "submissions": 2,
+      "jobs": 1,
+      "decision": "rewrite",
+      "provider_calls": 1
+    }
+  ]
+}

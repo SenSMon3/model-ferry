@@ -1,7 +1,7 @@
 """Delay provider selection until a choice carries output or explicitly finishes."""
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 
 import httpx
@@ -46,12 +46,22 @@ class Packet:
     usage: dict | None = None
 
 
-async def packets(response: httpx.Response, alias: str) -> AsyncIterator[Packet]:
+async def packets(
+    response: httpx.Response, alias: str, *, check_deadline: Callable[[], None] | None = None
+) -> AsyncIterator[Packet]:
     mime = response.headers.get("content-type", "").split(";")[0].strip().lower()
     if mime != "text/event-stream":
         raise Failure("invalid_stream")
+
+    async def chunks() -> AsyncIterator[bytes]:
+        # SSE comments never become packets. Check each read, even for keep-alives.
+        async for chunk in response.aiter_bytes():
+            if check_deadline is not None:
+                check_deadline()
+            yield chunk
+
     stream_id = None
-    async for raw in events(response.aiter_bytes()):
+    async for raw in events(chunks()):
         if raw.strip() == b"[DONE]":
             yield Packet(DONE)
             return
