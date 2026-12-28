@@ -4,8 +4,6 @@ Model Ferry is a Python gateway for OpenAI-compatible Chat Completions. Set your
 
 [简体中文](README.zh-CN.md) · [Routing demo](https://sensmon3.github.io/model-ferry/) · [Configuration and timeouts](docs/operations.md)
 
-[Change the refund policy while a reply is in flight.](https://sensmon3.github.io/demos/refund/?lang=en) The draft can quote the handbook word for word and still need a second look. [Replay six tickets locally](docs/refund-lab.md) with `python -m lab.refund`.
-
 <p align="center">
   <a href="https://sensmon3.github.io/model-ferry/"><img src="docs/ferry.svg" width="504" alt="The primary times out before the first token. The backup sends the full answer."></a>
 </p>
@@ -63,6 +61,8 @@ Look up `X-Request-ID` in the logs for the timings of each attempt. `X-Ferry-Rou
 - `GET /status` shows concurrency and circuit state for this process.
 
 The gateway passes tool and structured output settings to the upstream model. [examples/classify.py](examples/classify.py) requests JSON from a compatible model. The [Qwen refund example](docs/refund-case.md) shows the separate checks the application ran on two successful responses.
+
+[Refund workflow and replay instructions](docs/refund-lab.md)
 
 ## License
 

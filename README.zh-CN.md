@@ -4,8 +4,6 @@ Model Ferry 是一个兼容 OpenAI Chat Completions 的 Python 网关。客户�
 
 [English](README.md) · [路由演示](https://sensmon3.github.io/model-ferry/?lang=zh) · [配置和超时参数](docs/operations.md)
 
-[趁客服还在写回复，把退款期限从 10 天改成 3 天。](https://sensmon3.github.io/demos/refund/?lang=zh) 草稿一字没抄错，为什么还要重查？在仓库根目录运行 `python -m lab.refund` 可以[复查这六张工单](docs/refund-lab.zh-CN.md)。
-
 <p align="center">
   <a href="https://sensmon3.github.io/model-ferry/?lang=zh"><img src="docs/ferry.zh-CN.svg" width="504" alt="主服务迟迟没返回首个 token，网关改用备用服务。"></a>
 </p>
@@ -63,6 +61,8 @@ python -m pytest -q
 - `GET /status` 查看当前进程的并发数和熔断状态。
 
 网关会转发工具调用和结构化输出参数，具体支持哪些格式取决于上游模型。[分类示例](examples/classify.py)演示了怎么请求 JSON。[用 Qwen 处理退款工单](docs/refund-case.zh-CN.md)时，应用还会核对回答引用的手册版本和原文。
+
+[退款流程与复现步骤](docs/refund-lab.zh-CN.md)
 
 ## 许可
 
